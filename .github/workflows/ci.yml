@@ -16,7 +16,7 @@ jobs:
       - run: uv sync --all-groups
       - run: uv run ruff check src tests
       - run: uv run ruff format --check src tests
-      - run: uv run pyright
+      - run: uv run ty check
       - run: uv run pytest
 
   codegen-drift:

@@ -31,7 +31,7 @@ passthrough rather than per-endpoint commands.
 ```bash
 uv sync --all-groups
 uv run ruff check src tests && uv run ruff format --check src tests
-uv run pyright
+uv run ty check
 uv run pytest
 sh bin/codegen.sh && git diff --exit-code src/obitrain/api/models.py   # model drift gate
 uv run --group docs zensical serve   # docs preview

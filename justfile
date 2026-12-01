@@ -19,7 +19,7 @@ fmt:
 # Type check
 [group('dev')]
 check:
-    uv run pyright
+    uv run ty check
 
 # Run tests
 [group('dev')]
