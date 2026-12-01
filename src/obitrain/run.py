@@ -8,7 +8,7 @@ from obitrain.auth import auth_group
 
 cli = Cli(
     description='Command-line client for the Obitrain API.',
-    formatter=RichFormatter(show_default=True),
+    formatter=RichFormatter(show_default=True),  # ty: ignore[not-callable]  # piou binds None when rich is missing
     show_help_on_error=True,
 )
 

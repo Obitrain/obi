@@ -1,6 +1,6 @@
 import asyncio
 import sys
-from collections.abc import Coroutine, Iterator
+from collections.abc import Coroutine, Generator
 from contextlib import contextmanager
 from typing import Any
 
@@ -11,7 +11,7 @@ from obitrain.output import agent_mode, render_cancelled, render_error
 
 
 @contextmanager
-def guard() -> Iterator[None]:
+def guard() -> Generator[None]:
     """Wraps a synchronous command body, mapping an ObiError to a stderr JSON diagnostic + exit code."""
     try:
         yield
