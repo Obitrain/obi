@@ -137,7 +137,7 @@ workflow, including per-tool setup.
 ```bash
 uv sync --all-groups
 uv run ruff check src tests && uv run ruff format --check src tests
-uv run pyright
+uv run ty check
 uv run pytest
 ```
 

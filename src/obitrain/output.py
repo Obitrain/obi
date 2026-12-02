@@ -169,7 +169,9 @@ def _identity_panel(user: dict[str, Any]) -> Panel:
 
 
 def _prefs_panel(user: dict[str, Any]) -> Panel | None:
-    rows = [(key.removesuffix('_system'), _label(user[key])) for key in _PREF_FIELDS if user.get(key) is not None]
+    rows: list[tuple[str, str]] = [
+        (key.removesuffix('_system'), _label(user[key])) for key in _PREF_FIELDS if user.get(key) is not None
+    ]
     return _panel(_panel_table(rows), title='Preferences') if rows else None
 
 

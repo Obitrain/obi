@@ -49,7 +49,4 @@ class ApiError(ObiError):
         self.body = body
         self.request_id = request_id
         self.retry_after = retry_after
-
-    @property
-    def exit_code(self) -> int:  # type: ignore[override]
-        return EXIT_SERVER if self.status >= 500 else EXIT_CLIENT
+        self.exit_code = EXIT_SERVER if status >= 500 else EXIT_CLIENT

@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 
 import niquests
 import pytest
-from niquests import PreparedRequest, Response
+from niquests import AsyncResponse, PreparedRequest
 from niquests.adapters import AsyncBaseAdapter
 from niquests.structures import CaseInsensitiveDict
 
@@ -58,7 +58,7 @@ class StubAdapter(AsyncBaseAdapter):
     def calls(self, method: str, path: str) -> list[PreparedRequest]:
         return [r for r in self.requests if r.method == method.upper() and urlsplit(r.url).path == path]
 
-    async def send(self, request: PreparedRequest, *args: Any, **kwargs: Any) -> Response:  # type: ignore[override]
+    async def send(self, request: PreparedRequest, *args: Any, **kwargs: Any) -> AsyncResponse:
         self.requests.append(request)
         queue = self.routes.get((request.method or '', urlsplit(request.url or '').path))
         if not queue:
@@ -66,8 +66,8 @@ class StubAdapter(AsyncBaseAdapter):
         status, body, headers = queue[0] if len(queue) == 1 else queue.popleft()
         return self._build(request, status, body, headers)
 
-    def _build(self, request: PreparedRequest, status: int, body: bytes, headers: dict[str, str]) -> Response:
-        resp = Response()
+    def _build(self, request: PreparedRequest, status: int, body: bytes, headers: dict[str, str]) -> AsyncResponse:
+        resp = AsyncResponse()
         resp.status_code = status
         resp._content = body
         resp.url = request.url or ''
