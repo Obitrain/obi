@@ -11,10 +11,14 @@ dependencies = [
     "filelock>=3.16",
     "piou>=0.38.4",
     "qrcode>=8.0",
+    "mcp>=2.3.0",
+    "uvicorn>=0.38",
 ]
 
 [project.scripts]
 obi = "obitrain:run"
+# same CLI under the package name, so `uvx obitrain mcp` works (MCP registry)
+obitrain = "obitrain:run"
 
 [project.urls]
 Homepage = "https://github.com/obitrain/obi"

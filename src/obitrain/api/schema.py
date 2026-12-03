@@ -47,13 +47,18 @@ def list_ops(
         help='Filter by substring in path, operation id, summary, description, tags, params or schema fields.',
     ),
 ):
+    render(search_operations(tag=tag, grep=grep), output)
+
+
+def search_operations(*, tag: str | None = None, grep: str | None = None) -> list[dict[str, Any]]:
+    """Operations from the bundled spec, filtered by exact tag and/or a case-insensitive substring."""
     ops = _operations()
     if tag:
         ops = [o for o in ops if tag in o['tags']]
     if grep:
         needle = grep.lower()
         ops = [o for o in ops if needle in _haystack(o['method'], o['path'])]
-    render(ops, output)
+    return ops
 
 
 def _haystack(method: str, path: str) -> str:
@@ -93,33 +98,39 @@ def show_op(
     output: OutputFormat = OutputOpt,
 ):
     with guard():
-        op, path, verb = _find_operation(ref, method)
-        description = op.get('description')
-        payload = {
-            'method': verb.upper(),
-            'path': path,
-            'operation_id': op.get('operationId'),
-            'tags': op.get('tags', []),
-            'summary': op.get('summary'),
-            'description': description if description != op.get('summary') else None,
-            'parameters': [
-                {
-                    'name': p.get('name'),
-                    'in': p.get('in'),
-                    'required': p.get('required', False),
-                    'deprecated': p.get('deprecated', False),
-                    'schema': p.get('schema'),
-                }
-                for p in op.get('parameters', [])
-            ],
-            'request_body': _content_schemas(op.get('requestBody', {}).get('content', {})),
-            'responses': {code: _content_schemas(r.get('content', {})) for code, r in op.get('responses', {}).items()},
-            'schemas': _schema_definitions(op),
-        }
+        payload = describe_operation(ref, method)
         if output == 'pretty' and not agent_mode():
             render_operation(payload)
         else:
             render(payload, output)
+
+
+def describe_operation(ref: str, method: str | None = None) -> dict[str, Any]:
+    """One operation's parameters, body, responses and referenced schemas; `ref` is a path,
+    a concrete path matching a template, or an operation id."""
+    op, path, verb = _find_operation(ref, method)
+    description = op.get('description')
+    return {
+        'method': verb.upper(),
+        'path': path,
+        'operation_id': op.get('operationId'),
+        'tags': op.get('tags', []),
+        'summary': op.get('summary'),
+        'description': description if description != op.get('summary') else None,
+        'parameters': [
+            {
+                'name': p.get('name'),
+                'in': p.get('in'),
+                'required': p.get('required', False),
+                'deprecated': p.get('deprecated', False),
+                'schema': p.get('schema'),
+            }
+            for p in op.get('parameters', [])
+        ],
+        'request_body': _content_schemas(op.get('requestBody', {}).get('content', {})),
+        'responses': {code: _content_schemas(r.get('content', {})) for code, r in op.get('responses', {}).items()},
+        'schemas': _schema_definitions(op),
+    }
 
 
 def _find_operation(ref: str, method: str | None) -> tuple[dict[str, Any], str, str]:
