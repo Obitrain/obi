@@ -30,3 +30,17 @@ jobs:
       - run: sh bin/codegen.sh
       - name: Fail if generated files are out of sync with the spec
         run: git diff --exit-code src/obitrain/api/models.py src/obitrain/api/openapi.json
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - name: Build the MCP server image
+        run: docker build -t obi-mcp:ci .
+      - name: Smoke-test /healthz
+        run: |
+          docker run -d --name obi-mcp -p 8000:8000 obi-mcp:ci
+          for _ in $(seq 1 20); do curl -sf http://127.0.0.1:8000/healthz && exit 0; sleep 1; done
+          docker logs obi-mcp; exit 1
