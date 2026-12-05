@@ -56,13 +56,13 @@ Runs on your machine with the credentials from `obi auth login`, nothing to past
 === "Claude Code"
 
     ```bash
-    claude mcp add obitrain -- uvx obitrain mcp
+    claude mcp add obitrain -- uvx 'obitrain[mcp]' mcp
     ```
 
 === "Codex"
 
     ```bash
-    codex mcp add obitrain -- uvx obitrain mcp
+    codex mcp add obitrain -- uvx 'obitrain[mcp]' mcp
     ```
 
 === "Claude Desktop"
@@ -70,7 +70,7 @@ Runs on your machine with the credentials from `obi auth login`, nothing to past
     ```json title="claude_desktop_config.json"
     {
       "mcpServers": {
-        "obitrain": { "command": "uvx", "args": ["obitrain", "mcp"] }
+        "obitrain": { "command": "uvx", "args": ["obitrain[mcp]", "mcp"] }
       }
     }
     ```
@@ -85,6 +85,7 @@ The HTTP server is stateless; run as many replicas as you like behind any load b
 ```bash
 docker run -p 8000:8000 -e OBI_MCP_ALLOWED_HOSTS=mcp.example.com ghcr.io/obitrain/obi
 # or, without Docker:
+uv tool install 'obitrain[mcp]'
 obi mcp --http --host 0.0.0.0 --port 8000 --allowed-host mcp.example.com
 ```
 

@@ -691,11 +691,15 @@ version = "0.2.1"
 source = { editable = "." }
 dependencies = [
     { name = "filelock" },
-    { name = "mcp" },
     { name = "niquests" },
     { name = "piou" },
     { name = "pyyaml" },
     { name = "qrcode" },
+]
+
+[package.optional-dependencies]
+mcp = [
+    { name = "mcp" },
     { name = "uvicorn" },
 ]
 
@@ -707,6 +711,7 @@ codegen = [
     { name = "datamodel-code-generator", extra = ["ruff"] },
 ]
 dev = [
+    { name = "obitrain", extra = ["mcp"] },
     { name = "pytest" },
     { name = "pytest-asyncio" },
     { name = "pytest-cov" },
@@ -720,18 +725,20 @@ docs = [
 [package.metadata]
 requires-dist = [
     { name = "filelock", specifier = ">=3.16" },
-    { name = "mcp", specifier = ">=2.3.0" },
+    { name = "mcp", marker = "extra == 'mcp'", specifier = ">=2.3.0" },
     { name = "niquests", specifier = ">=3.18.2" },
     { name = "piou", specifier = ">=0.38.4" },
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "qrcode", specifier = ">=8.0" },
-    { name = "uvicorn", specifier = ">=0.38" },
+    { name = "uvicorn", marker = "extra == 'mcp'", specifier = ">=0.38" },
 ]
+provides-extras = ["mcp"]
 
 [package.metadata.requires-dev]
 bump = [{ name = "commitizen", specifier = ">=4.8.3" }]
 codegen = [{ name = "datamodel-code-generator", extras = ["ruff"], specifier = ">=0.28" }]
 dev = [
+    { name = "obitrain", extras = ["mcp"] },
     { name = "pytest", specifier = ">=8.3.3" },
     { name = "pytest-asyncio", specifier = ">=0.24.0" },
     { name = "pytest-cov", specifier = ">=6.0.0" },

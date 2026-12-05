@@ -5,6 +5,7 @@ from piou import Option
 
 from obitrain.config import Config, resolve_config
 from obitrain.creds import Credentials
+from obitrain.errors import ObiError
 from obitrain.options import ConfigArg
 from obitrain.runner import guard
 
@@ -22,7 +23,12 @@ def mcp_cmd(
 ):
     """Run the Obitrain MCP server: stdio with your obi login, or HTTP where each client sends its own token."""
     with guard():
-        from obitrain.mcp.server import build_http_app, build_server
+        try:
+            from obitrain.mcp.server import build_http_app, build_server
+        except ModuleNotFoundError as exc:
+            raise ObiError(
+                "the MCP server needs the `mcp` extra: `uv tool install 'obitrain[mcp]'` or `uvx 'obitrain[mcp]' mcp`"
+            ) from exc
 
         if not http:
             build_server(config.base_url, _stdio_creds(config)).run('stdio')

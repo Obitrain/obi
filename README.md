@@ -140,8 +140,8 @@ Claude, Codex and other MCP clients. Use the hosted instance with your token, or
 ```bash
 claude mcp add --transport http obitrain https://mcp.obitrain.com/mcp \
   --header "Authorization: Bearer $(obi auth token)"
-claude mcp add obitrain -- uvx obitrain mcp          # local, uses `obi auth login`
-codex mcp add obitrain -- uvx obitrain mcp
+claude mcp add obitrain -- uvx 'obitrain[mcp]' mcp          # local, uses `obi auth login`
+codex mcp add obitrain -- uvx 'obitrain[mcp]' mcp
 ```
 
 Self-host with `docker run -p 8000:8000 -e OBI_MCP_ALLOWED_HOSTS=mcp.example.com ghcr.io/obitrain/obi`.
