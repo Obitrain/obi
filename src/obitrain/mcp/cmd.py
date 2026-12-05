@@ -23,21 +23,25 @@ def mcp_cmd(
 ):
     """Run the Obitrain MCP server: stdio with your obi login, or HTTP where each client sends its own token."""
     with guard():
-        try:
-            from obitrain.mcp.server import build_http_app, build_server
-        except ModuleNotFoundError as exc:
-            raise ObiError(
-                "the MCP server needs the `mcp` extra: `uv tool install 'obitrain[mcp]'` or `uvx 'obitrain[mcp]' mcp`"
-            ) from exc
+        from obitrain.mcp.server import build_http_app, build_server
 
         if not http:
-            build_server(config.base_url, _stdio_creds(config)).run('stdio')
+            from obitrain.mcp.stdio import run_stdio
+
+            run_stdio(build_server(config.base_url, _stdio_creds(config)))
             return
 
-        import uvicorn
+        try:
+            import uvicorn
+        except ModuleNotFoundError as exc:
+            raise ObiError(
+                "`obi mcp --http` needs the `mcp` extra: `uv tool install 'obitrain[mcp]'` "
+                "or `uvx 'obitrain[mcp]' mcp --http`"
+            ) from exc
 
         hosts = allowed_host or [h.strip() for h in os.environ.get('OBI_MCP_ALLOWED_HOSTS', '').split(',') if h.strip()]
-        uvicorn.run(build_http_app(config.base_url, hosts), host=host, port=port, proxy_headers=True)
+        app = build_http_app(config.base_url, hosts)
+        uvicorn.run(app, host=host, port=port, proxy_headers=True, lifespan='off')
 
 
 def _stdio_creds(config: Config) -> Callable[[], Credentials]:

@@ -15,13 +15,6 @@
       "identifier": "obitrain",
       "version": "0.3.0",
       "runtimeHint": "uvx",
-      "runtimeArguments": [
-        {
-          "type": "named",
-          "name": "--with",
-          "value": "obitrain[mcp]"
-        }
-      ],
       "transport": {
         "type": "stdio"
       },

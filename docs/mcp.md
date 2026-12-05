@@ -56,13 +56,13 @@ Runs on your machine with the credentials from `obi auth login`, nothing to past
 === "Claude Code"
 
     ```bash
-    claude mcp add obitrain -- uvx 'obitrain[mcp]' mcp
+    claude mcp add obitrain -- uvx obitrain mcp
     ```
 
 === "Codex"
 
     ```bash
-    codex mcp add obitrain -- uvx 'obitrain[mcp]' mcp
+    codex mcp add obitrain -- uvx obitrain mcp
     ```
 
 === "Claude Desktop"
@@ -70,7 +70,7 @@ Runs on your machine with the credentials from `obi auth login`, nothing to past
     ```json title="claude_desktop_config.json"
     {
       "mcpServers": {
-        "obitrain": { "command": "uvx", "args": ["obitrain[mcp]", "mcp"] }
+        "obitrain": { "command": "uvx", "args": ["obitrain", "mcp"] }
       }
     }
     ```
@@ -80,7 +80,8 @@ other `obi` command.
 
 ## Self-hosting
 
-The HTTP server is stateless; run as many replicas as you like behind any load balancer.
+The HTTP server is stateless (streamable HTTP with JSON responses, no sessions or SSE); run as many replicas
+as you like behind any load balancer. Without Docker it needs the `mcp` extra, which adds uvicorn.
 
 ```bash
 docker run -p 8000:8000 -e OBI_MCP_ALLOWED_HOSTS=mcp.example.com ghcr.io/obitrain/obi
@@ -91,8 +92,10 @@ obi mcp --http --host 0.0.0.0 --port 8000 --allowed-host mcp.example.com
 
 | Setting | Purpose |
 |---|---|
-| `OBI_MCP_ALLOWED_HOSTS` / `--allowed-host` | Public hostname(s) accepted in the `Host` header; without it only `localhost` is accepted |
+| `OBI_MCP_ALLOWED_HOSTS` / `--allowed-host` | Public hostname(s) accepted in the `Host` and `Origin` headers; without it only `localhost` is accepted |
 | `OBI_BASE_URL` / `--base-url` | API to forward to (default `https://api.obitrain.com`) |
+
+It speaks MCP protocol versions `2025-11-25`, `2025-06-18` and `2025-03-26`, and accepts request bodies up to 4 MiB.
 
 Clients send `Authorization: Bearer <token>`; the server never falls back to credentials stored on the
 host. `GET /healthz` is the readiness probe.

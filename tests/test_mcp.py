@@ -1,63 +1,115 @@
 import json
-from collections.abc import AsyncGenerator
-from contextlib import asynccontextmanager
+import sys
+from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from typing import Any
 
-import httpx2
+import msgspec
 import pytest
-from mcp import Client
-from mcp.client.streamable_http import streamable_http_client
-from mcp.types import CallToolResult, TextContent, ToolAnnotations
+from padwan_ai.mcp import McpStdio
 
 from obitrain.creds import Credentials
+from obitrain.mcp.asgi import MAX_BODY
+from obitrain.mcp.protocol import McpServer
 from obitrain.mcp.server import build_http_app, build_server
+from obitrain.mcp.stdio import serve_stdio
 
 BASE_URL = 'https://api.test'
 HOST = 'mcp.test'
+INIT = {'protocolVersion': '2025-11-25', 'capabilities': {}, 'clientInfo': {'name': 't', 'version': '0'}}
 
 
-@asynccontextmanager
-async def http_client(headers: dict[str, str] | None = None, mode: str = 'auto') -> AsyncGenerator[Client]:
-    app = build_http_app(BASE_URL, [HOST])
-    async with (
-        app.router.lifespan_context(app),
-        httpx2.ASGITransport(app) as transport,
-        httpx2.AsyncClient(transport=transport, headers=headers) as http,
-        Client(streamable_http_client(f'http://{HOST}/mcp', http_client=http), mode=mode) as client,  # type: ignore[arg-type]
-    ):
-        yield client
+def rpc(method: str, params: Mapping[str, Any] | None = None, id: int | None = 1) -> dict[str, Any]:
+    msg: dict[str, Any] = {'jsonrpc': '2.0', 'method': method}
+    if id is not None:
+        msg['id'] = id
+    if params is not None:
+        msg['params'] = params
+    return msg
 
 
-def text(result: CallToolResult) -> str:
-    content = result.content[0]
-    assert isinstance(content, TextContent)
-    return content.text
+async def http(
+    message: Any = None,
+    *,
+    headers: Mapping[str, str | None] | None = None,
+    method: str = 'POST',
+    path: str = '/mcp',
+    raw: bytes | None = None,
+    allowed_hosts: Sequence[str] = (HOST,),
+) -> tuple[int, Any]:
+    """Calls the HTTP app once; returns (status, JSON body or None). A None header value drops that header."""
+    base = {'host': HOST, 'accept': 'application/json, text/event-stream', 'content-type': 'application/json'}
+    sent = {k: v for k, v in (base | dict(headers or {})).items() if v is not None}
+    body = raw if raw is not None else msgspec.json.encode(message)
+    scope = {
+        'type': 'http',
+        'method': method,
+        'path': path,
+        'headers': [(k.encode(), v.encode()) for k, v in sent.items()],
+    }
+    replies: list[dict[str, Any]] = []
+
+    async def receive() -> dict[str, Any]:
+        return {'type': 'http.request', 'body': body, 'more_body': False}
+
+    async def send(event: dict[str, Any]) -> None:
+        replies.append(event)
+
+    await build_http_app(BASE_URL, allowed_hosts)(scope, receive, send)
+    start, end = replies
+    return start['status'], json.loads(end['body']) if end['body'] else None
 
 
-@pytest.mark.parametrize('mode', [pytest.param('auto', id='modern'), pytest.param('legacy', id='legacy')])
-async def test_http_forwards_caller_bearer(stub, mode):
+async def call_tool(name: str, arguments: Mapping[str, Any], auth: str | None = 'Bearer t') -> dict[str, Any]:
+    status, reply = await http(
+        rpc('tools/call', {'name': name, 'arguments': arguments}), headers={'authorization': auth}
+    )
+    assert status == 200
+    return reply['result']
+
+
+async def stdio(server: McpServer, *messages: Mapping[str, Any] | bytes) -> list[dict[str, Any]]:
+    """Runs the stdio loop over `messages`; returns the replies in completion order."""
+    out: list[bytes] = []
+
+    async def lines() -> AsyncIterator[bytes]:
+        for m in messages:
+            yield m if isinstance(m, bytes) else msgspec.json.encode(m) + b'\n'
+
+    await serve_stdio(server, lines(), out.append)
+    return [json.loads(line) for line in out]
+
+
+def text(result: Mapping[str, Any]) -> str:
+    return result['content'][0]['text']
+
+
+@pytest.mark.parametrize(
+    'version', [pytest.param('2025-11-25', id='version-header'), pytest.param(None, id='no-version-header')]
+)
+async def test_http_forwards_caller_bearer(stub, version):
     stub.add('GET', '/v1/user', json_body={'id': 7})
-    async with http_client({'Authorization': 'Bearer user-tok'}, mode) as client:
-        result = await client.call_tool('whoami', {})
-    assert not result.is_error
-    assert json.loads(text(result)) == {'id': 7}
+    status, reply = await http(
+        rpc('tools/call', {'name': 'whoami'}),
+        headers={'authorization': 'Bearer user-tok', 'mcp-protocol-version': version},
+    )
+    assert (status, reply['result']['isError']) == (200, False)
+    assert json.loads(text(reply['result'])) == {'id': 7}
     assert stub.requests[0].headers['Authorization'] == 'Bearer user-tok'
 
 
 @pytest.mark.parametrize(
-    'headers',
+    'auth',
     [
         pytest.param(None, id='no-header'),
-        pytest.param({'Authorization': 'Basic abc'}, id='wrong-scheme'),
-        pytest.param({'Authorization': 'Bearer  '}, id='empty-token'),
+        pytest.param('Basic abc', id='wrong-scheme'),
+        pytest.param('Bearer  ', id='empty-token'),
     ],
 )
-async def test_http_requires_caller_token_and_ignores_host_creds(stub, store, monkeypatch, headers):
+async def test_http_requires_caller_token_and_ignores_host_creds(stub, store, monkeypatch, auth):
     monkeypatch.setenv('OBI_TOKEN', 'operator-tok')
     store.save(Credentials(access_token='operator-stored', base_url=BASE_URL))
-    async with http_client(headers) as client:
-        result = await client.call_tool('api_get', {'path': '/v1/user'})
-    assert result.is_error
+    result = await call_tool('api_get', {'path': '/v1/user'}, auth)
+    assert result['isError'] is True
     assert 'Authorization: Bearer' in text(result)
     assert stub.requests == []
 
@@ -71,9 +123,7 @@ async def test_http_requires_caller_token_and_ignores_host_creds(stub, store, mo
     ],
 )
 async def test_rejects_paths_leaving_the_api(stub, path):
-    async with http_client({'Authorization': 'Bearer t'}) as client:
-        result = await client.call_tool('api_get', {'path': path})
-    assert result.is_error
+    assert (await call_tool('api_get', {'path': path}))['isError'] is True
     assert stub.requests == []
 
 
@@ -85,34 +135,38 @@ async def test_rejects_paths_leaving_the_api(stub, path):
     ],
 )
 async def test_api_errors_carry_status_and_hint(stub, status, expected):
-    stub.add('GET', '/v1/stats/activity/weekly', status=status, json_body={'detail': 'x'})
-    async with http_client({'Authorization': 'Bearer t'}) as client:
-        result = await client.call_tool('api_get', {'path': '/v1/stats/activity/weekly'})
-    assert result.is_error
-    error = json.loads(text(result).partition(': ')[2])  # SDK prefixes 'Error executing tool <name>: '
-    assert error['status'] == status
+    stub.add(
+        'GET', '/v1/stats/activity/weekly', status=status, json_body={'detail': 'x'}, headers={'x-request-id': 'r1'}
+    )
+    result = await call_tool('api_get', {'path': '/v1/stats/activity/weekly'})
+    assert result['isError'] is True
+    error = json.loads(text(result))
+    assert (error['status'], error['request_id']) == (status, 'r1')
     assert expected in error['hint']
 
 
 async def test_api_call_sends_method_query_and_json_body(stub):
     stub.add('PATCH', '/v1/user', json_body={'lang': 'fr'})
-    async with http_client({'Authorization': 'Bearer t'}) as client:
-        result = await client.call_tool(
-            'api_call', {'method': 'PATCH', 'path': '/v1/user', 'body': {'lang': 'fr'}, 'query': {'a': ['1', '2']}}
-        )
-    assert not result.is_error
+    args = {'method': 'PATCH', 'path': '/v1/user', 'body': {'lang': 'fr'}, 'query': {'a': ['1', '2']}}
+    assert (await call_tool('api_call', args))['isError'] is False
     sent = stub.requests[0]
     assert sent.method == 'PATCH'
     assert json.loads(sent.body or b'') == {'lang': 'fr'}
     assert sent.url.endswith('/v1/user?a=1&a=2')
 
 
-async def test_tool_hints_mark_writes():
-    async with Client(build_server(BASE_URL)) as client:
-        tools = {t.name: t.annotations or ToolAnnotations() for t in (await client.list_tools()).tools}
-    assert tools['api_get'].read_only_hint is True
-    assert tools['api_call'].destructive_hint is True
-    assert tools['api_call'].read_only_hint is not True
+async def test_tools_list_hints_and_flat_schemas():
+    [reply] = await stdio(build_server(BASE_URL), rpc('tools/list'))
+    tools = {t['name']: t for t in reply['result']['tools']}
+    assert list(tools) == ['whoami', 'schema_search', 'schema_show', 'api_get', 'api_call']
+    assert tools['api_get']['annotations'] == {'readOnlyHint': True, 'openWorldHint': False}
+    assert tools['api_call']['annotations'] == {
+        'destructiveHint': True,
+        'idempotentHint': False,
+        'openWorldHint': False,
+    }
+    assert all(t['inputSchema']['type'] == 'object' and '$ref' not in json.dumps(t) for t in tools.values())
+    assert tools['api_call']['inputSchema']['required'] == ['method', 'path']
 
 
 @pytest.mark.parametrize(
@@ -122,33 +176,112 @@ async def test_tool_hints_mark_writes():
 async def test_stdio_uses_local_creds(stub, token, is_error):
     stub.add('GET', '/v1/user', json_body={'id': 1})
     server = build_server(BASE_URL, lambda: Credentials(access_token=token))
-    async with Client(server) as client:
-        result = await client.call_tool('whoami', {})
-    assert result.is_error is is_error
+    [reply] = await stdio(server, rpc('tools/call', {'name': 'whoami', 'arguments': {}}))
+    assert reply['result']['isError'] is is_error
     if token:
         assert stub.requests[0].headers['Authorization'] == f'Bearer {token}'
     else:
-        assert 'obi auth login' in text(result)
+        assert 'obi auth login' in text(reply['result'])
 
 
 @pytest.mark.parametrize(
-    'args, check',
+    'message, check',
     [
+        pytest.param(rpc('initialize', INIT), lambda r: r['result']['protocolVersion'] == '2025-11-25', id='init'),
         pytest.param(
-            {'path': '/v1/stats/activity/weekly'},
-            lambda r: json.loads(text(r))['path'] == '/v1/stats/activity/{range_type}',
-            id='concrete-path',
+            rpc('initialize', INIT | {'protocolVersion': '2025-03-26'}),
+            lambda r: r['result']['protocolVersion'] == '2025-03-26',
+            id='init-older-version',
         ),
-        pytest.param({'path': '/v1/nope'}, lambda r: r.is_error, id='unknown'),
+        pytest.param(
+            rpc('initialize', INIT | {'protocolVersion': '2099-01-01'}),
+            lambda r: r['result']['protocolVersion'] == '2025-11-25',
+            id='init-unknown-version-gets-latest',
+        ),
+        pytest.param(rpc('initialize', {}), lambda r: r['error']['code'] == -32602, id='init-without-version'),
+        pytest.param(rpc('ping'), lambda r: r['result'] == {}, id='ping'),
+        pytest.param(rpc('resources/list'), lambda r: r['error']['code'] == -32601, id='unknown-method'),
+        pytest.param(rpc('tools/call', {}), lambda r: r['error']['code'] == -32602, id='call-without-name'),
+        pytest.param(rpc('tools/call', {'name': 'nope'}), lambda r: r['error']['code'] == -32602, id='unknown-tool'),
+        pytest.param(
+            rpc('tools/call', {'name': 'api_get', 'arguments': {'path': 5}}),
+            lambda r: r['result']['isError'] and 'Expected `str`' in text(r['result']),
+            id='bad-arguments-are-tool-errors',
+        ),
+        pytest.param(
+            rpc('tools/call', {'name': 'schema_show', 'arguments': {'path': '/v1/stats/activity/weekly'}}),
+            lambda r: json.loads(text(r['result']))['path'] == '/v1/stats/activity/{range_type}',
+            id='schema-show-concrete-path',
+        ),
+        pytest.param(
+            rpc('tools/call', {'name': 'schema_show', 'arguments': {'path': '/v1/nope'}}),
+            lambda r: r['result']['isError'],
+            id='schema-show-unknown',
+        ),
+        pytest.param(
+            {'jsonrpc': '1.0', 'id': 4, 'method': 'ping'}, lambda r: r['error']['code'] == -32600, id='bad-jsonrpc'
+        ),
+        pytest.param(b'{not json\n', lambda r: (r['id'], r['error']['code']) == (None, -32700), id='parse-error'),
     ],
 )
-async def test_schema_show(args: dict[str, Any], check):
-    async with Client(build_server(BASE_URL)) as client:
-        assert check(await client.call_tool('schema_show', args))
+async def test_rpc_replies(message, check: Callable[[dict[str, Any]], bool]):
+    [reply] = await stdio(build_server(BASE_URL), message)
+    assert check(reply)
 
 
-def test_healthz():
-    from starlette.testclient import TestClient
+async def test_stdio_answers_requests_only():
+    replies = await stdio(
+        build_server(BASE_URL),
+        rpc('initialize', INIT, id=1),
+        rpc('notifications/initialized', id=None),
+        b'\n',
+        {'jsonrpc': '2.0', 'id': 9, 'result': {}},
+        rpc('ping', id=2),
+    )
+    assert sorted(r['id'] for r in replies) == [1, 2]
 
-    with TestClient(build_http_app(BASE_URL, [HOST]), base_url=f'http://{HOST}') as client:
-        assert client.get('/healthz').json()['status'] == 'ok'
+
+@pytest.mark.parametrize(
+    'kwargs, status',
+    [
+        pytest.param({}, 200, id='ok'),
+        pytest.param({'message': rpc('notifications/initialized', id=None)}, 202, id='notification'),
+        pytest.param({'message': {'jsonrpc': '2.0', 'id': 1, 'result': {}}}, 202, id='client-response'),
+        pytest.param({'headers': {'host': f'{HOST}:8443', 'origin': f'https://{HOST}'}}, 200, id='allowed-origin'),
+        pytest.param({'headers': {'accept': '*/*'}}, 200, id='wildcard-accept'),
+        pytest.param(
+            {'message': rpc('initialize', INIT), 'headers': {'mcp-protocol-version': '2026-07-28'}},
+            200,
+            id='initialize-ignores-version-header',
+        ),
+        pytest.param({'allowed_hosts': (), 'headers': {'host': 'localhost:8000'}}, 200, id='localhost-by-default'),
+        pytest.param({'allowed_hosts': ()}, 421, id='public-host-rejected-by-default'),
+        pytest.param({'headers': {'host': 'evil.test'}}, 421, id='bad-host'),
+        pytest.param({'headers': {'host': None}}, 421, id='no-host'),
+        pytest.param({'headers': {'origin': 'https://evil.test'}}, 403, id='bad-origin'),
+        pytest.param({'method': 'GET'}, 405, id='get'),
+        pytest.param({'method': 'DELETE'}, 405, id='delete'),
+        pytest.param({'headers': {'accept': 'text/event-stream'}}, 406, id='no-json-accept'),
+        pytest.param({'headers': {'content-type': 'text/plain'}}, 415, id='bad-content-type'),
+        pytest.param({'raw': b' ' * (MAX_BODY + 1)}, 413, id='oversized-body'),
+        pytest.param({'headers': {'content-length': str(MAX_BODY + 1)}}, 413, id='oversized-content-length'),
+        pytest.param({'headers': {'mcp-protocol-version': '2026-07-28'}}, 400, id='unsupported-version'),
+        pytest.param({'raw': b'{'}, 400, id='parse-error'),
+        pytest.param({'raw': b'[]'}, 400, id='batch'),
+        pytest.param({'path': '/other'}, 404, id='unknown-path'),
+        pytest.param({'method': 'GET', 'path': '/healthz', 'headers': {'host': '10.0.0.5:8000'}}, 200, id='healthz'),
+    ],
+)
+async def test_http_status(kwargs, status):
+    assert (await http(**{'message': rpc('ping')} | kwargs))[0] == status
+
+
+async def test_padwan_stdio_round_trip(cfg_dir):
+    client = McpStdio(sys.executable, ['-m', 'obitrain', 'mcp'])
+    async with client:
+        process = client._process  # private: to check the exit code after EOF
+        assert [t.name for t in client.tools] == ['whoami', 'schema_search', 'schema_show', 'api_get', 'api_call']
+        result = await client.tools[1].handler({'grep': '/v1/user'})
+    assert result['isError'] is False
+    assert any(op['path'] == '/v1/user' for op in json.loads(text(result)))
+    assert process is not None and process.returncode == 0

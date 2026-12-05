@@ -11,14 +11,15 @@ dependencies = [
     "filelock>=3.16",
     "piou>=0.38.4",
     "qrcode>=8.0",
+    "msgspec>=0.23.0",
 ]
 
 [project.optional-dependencies]
-mcp = ["mcp>=2.3.0", "uvicorn>=0.38"]
+mcp = ["uvicorn>=0.38"]
 
 [project.scripts]
 obi = "obitrain:run"
-# same CLI under the package name, so `uvx 'obitrain[mcp]' mcp` works (MCP registry)
+# same CLI under the package name, so `uvx obitrain mcp` works (MCP registry)
 obitrain = "obitrain:run"
 
 [project.urls]
@@ -32,6 +33,7 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "obitrain[mcp]",
+    "padwan-ai>=0.19.2",
     "ty>=1.0.0",
     "pytest>=8.3.3",
     "pytest-cov>=6.0.0",
