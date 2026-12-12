@@ -8,7 +8,6 @@ requires-python = ">=3.14"
 dependencies = [
     "niquests>=3.18.2",
     "pyyaml>=6.0",
-    "filelock>=3.16",
     "piou>=0.38.4",
     "qrcode>=8.0",
     "msgspec>=0.23.0",
