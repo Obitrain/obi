@@ -23,11 +23,13 @@ LABEL org.opencontainers.image.title="obi" \
       org.opencontainers.image.description="Obitrain MCP server (streamable HTTP)" \
       org.opencontainers.image.source="https://github.com/Obitrain/obi"
 
-RUN adduser -D -u 1000 obi
-COPY --from=builder --chown=obi:obi /app/.venv /app/.venv
+# pip/ensurepip are unused at runtime and carry scanner findings
+RUN adduser -D -u 1000 obi \
+    && rm -rf /usr/local/lib/python3.14/ensurepip /usr/local/lib/python3.14/site-packages/pip* /usr/local/bin/pip*
+COPY --from=builder /app/.venv /app/.venv
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
 
-USER obi
+USER 1000:1000
 EXPOSE 8000
 # OBI_BASE_URL picks the API; OBI_MCP_ALLOWED_HOSTS lists the public hostname(s).
 ENTRYPOINT ["obi", "mcp", "--http", "--host", "0.0.0.0", "--port", "8000"]
