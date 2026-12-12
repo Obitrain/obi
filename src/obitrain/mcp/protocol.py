@@ -209,6 +209,15 @@ def input_schema(args: type[Struct]) -> dict[str, Any]:
     return inline(schema)
 
 
+def client_name(msg: Message) -> str | None:
+    """The client's name from an `initialize` request, or None for any other message."""
+    if msg.method != 'initialize':
+        return None
+    info = msg.params.get('clientInfo')
+    name = info.get('name') if isinstance(info, dict) else None
+    return name if isinstance(name, str) and name.strip() else None
+
+
 def _params[P: Struct](params: dict[str, Any], kind: type[P]) -> P:
     try:
         return msgspec.convert(params, kind)

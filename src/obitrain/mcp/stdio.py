@@ -7,22 +7,28 @@ from collections.abc import AsyncIterable, AsyncIterator, Callable
 
 import msgspec
 
-from obitrain.mcp.protocol import McpServer, Response, parse
+from obitrain.mcp.protocol import McpServer, Message, Response, client_name, parse
 
 
 async def serve_stdio(server: McpServer, lines: AsyncIterable[bytes], write: Callable[[bytes], None]) -> None:
     """Answers newline-delimited JSON-RPC `lines` concurrently until they end, one JSON line per reply."""
 
-    async def answer(line: bytes) -> None:
-        msg = parse(line)
-        reply = msg if isinstance(msg, Response) else await server.handle(msg, {})
+    # One client per process: its initialize name stands in for the User-Agent an HTTP client sends
+    headers: dict[str, str] = {}
+
+    async def answer(msg: Message | Response) -> None:
+        reply = msg if isinstance(msg, Response) else await server.handle(msg, headers)
         if reply is not None:
             write(msgspec.json.encode(reply) + b'\n')
 
     async with asyncio.TaskGroup() as tg:
         async for line in lines:
-            if line.strip():
-                tg.create_task(answer(line))
+            if not line.strip():
+                continue
+            msg = parse(line)
+            if isinstance(msg, Message) and (name := client_name(msg)):
+                headers['user-agent'] = name
+            tg.create_task(answer(msg))
 
 
 def run_stdio(server: McpServer) -> None:

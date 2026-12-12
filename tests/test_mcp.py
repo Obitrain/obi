@@ -7,6 +7,7 @@ import msgspec
 import pytest
 from padwan_ai.mcp import McpStdio
 
+from obitrain import __version__
 from obitrain.creds import Credentials
 from obitrain.mcp.asgi import MAX_BODY
 from obitrain.mcp.protocol import McpServer
@@ -95,6 +96,27 @@ async def test_http_forwards_caller_bearer(stub, version):
     assert (status, reply['result']['isError']) == (200, False)
     assert json.loads(text(reply['result'])) == {'id': 7}
     assert stub.requests[0].headers['Authorization'] == 'Bearer user-tok'
+
+
+@pytest.mark.parametrize(
+    ('client_ua', 'expected'),
+    [
+        pytest.param('claude-code/2.1.345 (darwin)', f'obi/{__version__} (mcp; agent=claude-code)', id='agent'),
+        pytest.param(None, f'obi/{__version__} (mcp)', id='no-user-agent'),
+    ],
+)
+async def test_http_names_the_mcp_client(stub, client_ua, expected):
+    stub.add('GET', '/v1/user', json_body={})
+    await http(rpc('tools/call', {'name': 'whoami'}), headers={'authorization': 'Bearer t', 'user-agent': client_ua})
+    assert stub.requests[0].headers['User-Agent'] == expected
+
+
+async def test_stdio_names_the_client_from_initialize(stub):
+    stub.add('GET', '/v1/user', json_body={})
+    server = build_server(BASE_URL, lambda: Credentials(access_token='tok'))
+    init = INIT | {'clientInfo': {'name': 'codex-mcp-client', 'version': '1'}}
+    await stdio(server, rpc('initialize', init, id=1), rpc('tools/call', {'name': 'whoami', 'arguments': {}}, id=2))
+    assert stub.requests[0].headers['User-Agent'] == f'obi/{__version__} (mcp; agent=codex)'
 
 
 @pytest.mark.parametrize(

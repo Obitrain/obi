@@ -143,11 +143,11 @@ OBI_TOKEN="<api token>" claude
 
 ### OpenAI Codex CLI
 
-Codex reads `AGENTS.md`. It is not auto-detected, so export `OBI_AGENT_MODE=1` to force JSON (piped
-output already falls back to JSON, but this is explicit):
+Codex reads `AGENTS.md`, and the shells it runs set `CODEX_THREAD_ID`, so `obi` emits JSON with no
+flag:
 
 ```bash
-export OBI_AGENT_MODE=1 OBI_TOKEN="<api token>"
+export OBI_TOKEN="<api token>"
 codex exec "Use obi to list my last 5 training sessions"
 ```
 

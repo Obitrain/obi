@@ -11,7 +11,8 @@ use the Obitrain API as tools: read your sessions and stats, look up endpoints, 
 | `api_get` | `GET` any API path (read-only) |
 | `api_call` | `POST`/`PUT`/`PATCH`/`DELETE` any API path, marked destructive so clients ask first |
 
-Every call runs as you, with your token: the server only sees what your account can see.
+Every call runs as you, with your token: the server only sees what your account can see. Calls carry
+`User-Agent: obi/<version> (mcp; agent=<client>)`, so the app can say which agent changed your sessions.
 
 ## Get a token
 

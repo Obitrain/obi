@@ -11,6 +11,7 @@ from niquests.adapters import AsyncBaseAdapter
 from niquests.structures import CaseInsensitiveDict
 
 from obitrain import client as client_mod
+from obitrain.agent import AGENT_ENV
 from obitrain.creds import CredentialStore, profile_path
 
 
@@ -79,6 +80,13 @@ class StubAdapter(AsyncBaseAdapter):
 
     async def close(self) -> None:
         pass
+
+
+@pytest.fixture
+def no_agent_env(monkeypatch) -> None:
+    """Runs as a person would: no agent variables, whatever runs the tests."""
+    for var in ('AI_AGENT', 'OBI_AGENT_MODE', 'NO_COLOR', *(var for var, _ in AGENT_ENV)):
+        monkeypatch.delenv(var, raising=False)
 
 
 @pytest.fixture
