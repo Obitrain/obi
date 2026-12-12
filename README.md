@@ -132,6 +132,24 @@ OBI_AGENT_MODE=1 OBI_TOKEN="<api token>" vibe -p "use obi to fetch /v1/user" --e
 See the [agent quickstart](https://obitrain.github.io/obi/agent-quickstart/) for the complete
 workflow, including per-tool setup.
 
+## MCP server
+
+`obi mcp` serves the API as MCP tools (`whoami`, `schema_search`, `schema_show`, `api_get`, `api_call`) for
+Claude, Codex and other MCP clients. Use the hosted instance with your token, or run it locally:
+
+```bash
+claude mcp add --transport http obitrain https://mcp.obitrain.com/mcp \
+  --header "Authorization: Bearer $(obi auth token)"
+claude mcp add obitrain -- uvx obitrain mcp          # local, uses `obi auth login`
+codex mcp add obitrain -- uvx obitrain mcp
+```
+
+Self-host with `docker run -p 8000:8000 -e OBI_MCP_ALLOWED_HOSTS=mcp.example.com ghcr.io/obitrain/obi`, or
+`obi mcp --http` after `uv tool install 'obitrain[mcp]'` (the extra adds the uvicorn HTTP server).
+See the [MCP guide](https://obitrain.github.io/obi/mcp/).
+
+<!-- mcp-name: io.github.obitrain/obi -->
+
 ## Development
 
 ```bash

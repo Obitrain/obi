@@ -14,6 +14,7 @@ nav = [
   { "Authentication" = "auth.md" },
   { "Discovering the API" = "schema.md" },
   { "Making requests" = "api.md" },
+  { "MCP server" = "mcp.md" },
 ]
 
 [project.theme]
@@ -60,3 +61,6 @@ anchor_linenums = true
 [project.markdown_extensions.pymdownx.inlinehilite]
 [project.markdown_extensions.pymdownx.superfences]
 [project.markdown_extensions.pymdownx.details]
+
+[project.markdown_extensions.pymdownx.tabbed]
+alternate_style = true

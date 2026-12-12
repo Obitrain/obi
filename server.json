@@ -1,0 +1,59 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.obitrain/obi",
+  "title": "Obitrain",
+  "description": "Read and log your Obitrain training sessions, activities, stats and measurements.",
+  "websiteUrl": "https://obitrain.github.io/obi/mcp/",
+  "repository": {
+    "url": "https://github.com/Obitrain/obi",
+    "source": "github"
+  },
+  "version": "0.3.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "obitrain",
+      "version": "0.3.0",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "OBI_TOKEN",
+          "description": "Obitrain API token (`obi auth login`, then `obi auth token`); optional once `obi auth login` has run",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.obitrain.com/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Obitrain API token: run `obi auth login`, then `obi auth token`",
+          "value": "Bearer {obi_token}",
+          "isRequired": true,
+          "isSecret": true,
+          "variables": {
+            "obi_token": {
+              "description": "Obitrain API token",
+              "isRequired": true,
+              "isSecret": true
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
