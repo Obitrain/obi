@@ -6,7 +6,7 @@ import msgspec
 import niquests
 from msgspec import Meta, Struct
 
-from obitrain import __version__
+from obitrain import __version__, agent
 from obitrain.api.schema import describe_operation, hint_for, search_operations
 from obitrain.client import ObiClient, read_response
 from obitrain.creds import Credentials
@@ -79,8 +79,9 @@ def build_server(base_url: str, creds: CredsSource | None = None) -> McpServer:
         if not _SAFE_PATH.match(path):
             raise ToolError(f'path must be an API path starting with a single "/", got {path!r}')
         token = _token(headers, creds)
+        ua = agent.user_agent('mcp', agent.agent_slug(headers.get('user-agent')))
         try:
-            async with ObiClient(base_url, Credentials(access_token=token, base_url=base_url)) as client:
+            async with ObiClient(base_url, Credentials(access_token=token, base_url=base_url), user_agent=ua) as client:
                 resp = await client.request(method, path, params=query, json_body=body)
         except niquests.exceptions.RequestException as exc:
             raise ToolError(f'network error: {exc}') from exc

@@ -15,14 +15,14 @@ from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
-OutputFormat = Literal['json', 'pretty', 'raw', 'yaml']
+from obitrain.agent import detect_agent
 
-_AGENT_ENV = ('CLAUDECODE', 'CLAUDE_CODE', 'CURSOR_AGENT', 'GITHUB_COPILOT', 'AMAZON_Q', 'OBI_AGENT_MODE')
+OutputFormat = Literal['json', 'pretty', 'raw', 'yaml']
 
 
 def agent_mode() -> bool:
     """True when output should be machine-friendly: an agent env var, NO_COLOR, or a non-TTY stdout."""
-    if any(os.environ.get(v) for v in _AGENT_ENV):
+    if detect_agent() or os.environ.get('OBI_AGENT_MODE'):
         return True
     if os.environ.get('NO_COLOR'):
         return True

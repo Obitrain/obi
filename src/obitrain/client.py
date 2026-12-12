@@ -3,6 +3,7 @@ from typing import Any, Self
 
 import niquests
 
+from obitrain import agent
 from obitrain.creds import Credentials
 
 QueryValue = str | list[str]
@@ -24,11 +25,15 @@ def read_response(resp: niquests.Response) -> tuple[int, Any, str | None]:
 
 
 class ObiClient:
-    """Async niquests wrapper: injects bearer auth on every request."""
+    """Async niquests wrapper: injects bearer auth and obi's User-Agent on every request.
 
-    def __init__(self, base_url: str, creds: Credentials) -> None:
+    `user_agent` defaults to the CLI one, naming the agent found in the environment.
+    """
+
+    def __init__(self, base_url: str, creds: Credentials, *, user_agent: str | None = None) -> None:
         self._base_url = base_url.rstrip('/')
         self._creds = creds
+        self._user_agent = user_agent or agent.user_agent('cli', agent.detect_agent())
 
     async def __aenter__(self) -> Self:
         self._http = new_session(self._base_url)
@@ -51,7 +56,7 @@ class ObiClient:
         data: bytes | str | None = None,
         headers: Mapping[str, str] | None = None,
     ) -> niquests.Response:
-        merged = {**self._auth_headers(), **(headers or {})}
+        merged = {'User-Agent': self._user_agent, **self._auth_headers(), **(headers or {})}
         return await self._http.request(
             method.upper(),
             path,

@@ -255,18 +255,8 @@ def test_render_operation(op, expected):
         assert needle in text
 
 
-def test_render_pretty_records_join_scalar_lists(monkeypatch):
+def test_render_pretty_records_join_scalar_lists(monkeypatch, no_agent_env):
     monkeypatch.setattr('sys.stdout.isatty', lambda: True)
-    for var in (
-        'CLAUDECODE',
-        'CLAUDE_CODE',
-        'CURSOR_AGENT',
-        'GITHUB_COPILOT',
-        'AMAZON_Q',
-        'OBI_AGENT_MODE',
-        'NO_COLOR',
-    ):
-        monkeypatch.delenv(var, raising=False)
     out = io.StringIO()
     render([{'method': 'GET', 'path': '/v1/user', 'tags': ['Auth endpoint', 'User']}], 'pretty', stream=out)
     text = out.getvalue()
@@ -280,19 +270,13 @@ def test_render_pretty_records_join_scalar_lists(monkeypatch):
         pytest.param('CLAUDECODE', '1', True, id='claudecode'),
         pytest.param('NO_COLOR', '1', True, id='no-color'),
         pytest.param('CURSOR_AGENT', '1', True, id='cursor'),
+        pytest.param('CODEX_THREAD_ID', 'abc', True, id='codex'),
+        pytest.param('AI_AGENT', 'claude-code_2-1-345_agent', True, id='ai-agent'),
+        pytest.param('TERM', 'xterm-256color', False, id='person-at-a-terminal'),
     ],
 )
-def test_agent_mode_from_env(monkeypatch, env, value, expected):
-    for var in (
-        'CLAUDECODE',
-        'CLAUDE_CODE',
-        'CURSOR_AGENT',
-        'GITHUB_COPILOT',
-        'AMAZON_Q',
-        'OBI_AGENT_MODE',
-        'NO_COLOR',
-    ):
-        monkeypatch.delenv(var, raising=False)
+def test_agent_mode_from_env(monkeypatch, no_agent_env, env, value, expected):
+    monkeypatch.setattr('sys.stdout.isatty', lambda: True)
     monkeypatch.setenv(env, value)
     assert agent_mode() is expected
 

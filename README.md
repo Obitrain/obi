@@ -101,9 +101,10 @@ obi schema show /v1/stats/activity/weekly    # concrete paths resolve to their {
   No repo or web access needed.
 - **Deterministic output** — bodies on stdout, one-line JSON diagnostics on stderr, exit codes
   above. Pass `--json` to force plain JSON; in practice you already get it, since output falls
-  back to JSON when an agent environment is detected (`CLAUDECODE`, `CURSOR_AGENT`,
-  `GITHUB_COPILOT`, `AMAZON_Q`, `OBI_AGENT_MODE`, …), when `NO_COLOR` is set, or when stdout is
-  not a TTY.
+  back to JSON when an agent environment is detected (`AI_AGENT`, `CLAUDECODE`, `CODEX_THREAD_ID`,
+  `CURSOR_AGENT`, `GITHUB_COPILOT`, `AMAZON_Q`, `OBI_AGENT_MODE`, …), when `NO_COLOR` is set, or when
+  stdout is not a TTY. Requests send `User-Agent: obi/<version> (cli; agent=<name>)` naming the
+  detected agent, so the Obitrain app can say who changed your sessions.
 - **Errors carry their own fix** — `404`/`405`/`422` diagnostics include a `hint` field built from
   the bundled spec:
 
@@ -120,12 +121,12 @@ The recommended loop: `obi schema list --grep …` → `obi schema show <path>` 
 (optional dry-run) → `obi api …` → on exit 7, read `hint` and retry.
 
 **Works with coding agents.** Any agent that can run a shell can drive `obi` — give it a token via
-`OBI_TOKEN` and tell it to run `obi quickstart`. Claude Code is auto-detected (`CLAUDECODE`); for
-OpenAI Codex (`AGENTS.md`) and Mistral Vibe, set `OBI_AGENT_MODE=1` to force JSON:
+`OBI_TOKEN` and tell it to run `obi quickstart`. Claude Code and OpenAI Codex are auto-detected; for
+Mistral Vibe, set `OBI_AGENT_MODE=1` to force JSON:
 
 ```bash
 OBI_TOKEN="<api token>" claude                                   # auto-detected
-OBI_AGENT_MODE=1 OBI_TOKEN="<api token>" codex exec "use obi to fetch /v1/user"
+OBI_TOKEN="<api token>" codex exec "use obi to fetch /v1/user"   # auto-detected
 OBI_AGENT_MODE=1 OBI_TOKEN="<api token>" vibe -p "use obi to fetch /v1/user" --enabled-tools "bash*"
 ```
 

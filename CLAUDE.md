@@ -6,7 +6,8 @@ passthrough rather than per-endpoint commands.
 
 ## Layout
 
-- `src/obitrain/client.py` — async `ObiClient` over `niquests.AsyncSession`; bearer injection.
+- `src/obitrain/client.py` — async `ObiClient` over `niquests.AsyncSession`; bearer and User-Agent injection.
+- `src/obitrain/agent.py` — which agent runs obi (env vars, MCP client name) and the `obi/<v> (cli|mcp; agent=…)` User-Agent.
 - `src/obitrain/auth.py` — `obi auth` group (login/set/clear/status/whoami/token/profiles).
 - `src/obitrain/api/cmd.py` — generic `obi api <PATH>` (`-X/-d/-q/-H/-o/-n`).
 - `src/obitrain/api/schema.py` — `obi schema` discovery; reads the packaged `src/obitrain/api/openapi.json`.
