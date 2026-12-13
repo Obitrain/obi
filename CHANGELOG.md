@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 (2026-12-13)
+
+### Fix
+
+- **mcp**: publish under the case-sensitive io.github.Obitrain registry namespace
+
 ## 0.3.0 (2026-12-13)
 
 ### Feat
