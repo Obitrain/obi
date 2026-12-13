@@ -1,6 +1,6 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.obitrain/obi",
+  "name": "io.github.Obitrain/obi",
   "title": "Obitrain",
   "description": "Read and log your Obitrain training sessions, activities, stats and measurements.",
   "websiteUrl": "https://obitrain.github.io/obi/mcp/",
