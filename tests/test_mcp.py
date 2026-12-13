@@ -189,6 +189,8 @@ async def test_tools_list_hints_and_flat_schemas():
     }
     assert all(t['inputSchema']['type'] == 'object' and '$ref' not in json.dumps(t) for t in tools.values())
     assert tools['api_call']['inputSchema']['required'] == ['method', 'path']
+    # registry scorers check that every argument is described
+    assert all(a.get('description') for t in tools.values() for a in t['inputSchema'].get('properties', {}).values())
 
 
 @pytest.mark.parametrize(
