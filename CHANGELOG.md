@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0 (2026-12-13)
+
+### Feat
+
+- **mcp**: add the Obitrain icon to the registry entry
+
+### Fix
+
+- **mcp**: describe the api_call method argument
+- **ci**: attach only the built packages to GitHub releases
+
 ## 0.3.1 (2026-12-13)
 
 ### Fix
