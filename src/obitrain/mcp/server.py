@@ -55,7 +55,7 @@ class GetArgs(Struct, kw_only=True):
 
 
 class CallArgs(Struct, kw_only=True):
-    method: Literal['POST', 'PUT', 'PATCH', 'DELETE']
+    method: Annotated[Literal['POST', 'PUT', 'PATCH', 'DELETE'], Meta(description='HTTP method of the change.')]
     path: Annotated[str, Meta(description='API path, e.g. /v1/training/session.')]
     body: Annotated[Any, Meta(description='JSON request body, shaped as `schema_show` describes.')] = None
     query: Query = None
