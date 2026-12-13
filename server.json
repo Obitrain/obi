@@ -3,6 +3,13 @@
   "name": "io.github.Obitrain/obi",
   "title": "Obitrain",
   "description": "Read and log your Obitrain training sessions, activities, stats and measurements.",
+  "icons": [
+    {
+      "src": "https://obitrain.com/images/obitrain-icon-150.png",
+      "mimeType": "image/png",
+      "sizes": ["150x150"]
+    }
+  ],
   "websiteUrl": "https://obitrain.github.io/obi/mcp/",
   "repository": {
     "url": "https://github.com/Obitrain/obi",
