@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.3.0 (2026-12-13)
+
+### Feat
+
+- name the agent running obi in its User-Agent
+- **mcp**: replace the mcp SDK with a minimal msgspec server
+- **mcp**: ship the MCP server as the optional obitrain[mcp] extra
+- obi mcp server (stdio + hostable HTTP)
+- **schema**: surface operation descriptions and param deprecation
+
+### Spec
+
+- re-vendor the OpenAPI spec at obitrain-api v1.104.0; steer examples to scoped endpoints
+
+### Fix
+
+- **deps**: bump piou to 0.38.4 and drop the RichFormatter ty ignore
+- correct type errors reported by ty
+
 ## 0.2.1 (2026-06-22)
 
 ### Fix
