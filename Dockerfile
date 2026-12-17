@@ -23,8 +23,9 @@ LABEL org.opencontainers.image.title="obi" \
       org.opencontainers.image.description="Obitrain MCP server (streamable HTTP)" \
       org.opencontainers.image.source="https://github.com/Obitrain/obi"
 
-# pip/ensurepip are unused at runtime and carry scanner findings
-RUN adduser -D -u 1000 obi \
+# apk upgrade: Alpine security fixes land before the python image is rebuilt; pip/ensurepip carry scanner findings
+RUN apk upgrade --no-cache \
+    && adduser -D -u 1000 obi \
     && rm -rf /usr/local/lib/python3.14/ensurepip /usr/local/lib/python3.14/site-packages/pip* /usr/local/bin/pip*
 COPY --from=builder /app/.venv /app/.venv
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1

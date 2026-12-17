@@ -196,6 +196,12 @@ def test_render_login_prompt(qr, expected, absent):
         assert needle not in text
 
 
+def test_render_login_prompt_leads_with_web_link():
+    url = 'https://app.obitrain.com/link-device?code=BCDF-2345'
+    text = _rendered(render_login_prompt, 'BCDF-2345', None, url=url)
+    assert text.index('sign in or create an account') < text.index(url) < text.index('Account → Link a device')
+
+
 def test_render_confirm():
     text = _rendered(render_confirm, 'token saved', 'profile default', 'https://api.x')
     assert '✔ token saved · profile default · https://api.x' in text

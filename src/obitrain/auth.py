@@ -3,12 +3,13 @@ import socket
 import sys
 import time
 from contextlib import nullcontext
-from typing import Any
+from typing import Any, cast
 
 import niquests
 from piou import CommandGroup, Option
 from rich.text import Text
 
+from obitrain.api.models import DeviceInitResp
 from obitrain.client import ObiClient, read_response
 from obitrain.config import Config
 from obitrain.creds import Credentials, list_profiles
@@ -35,6 +36,7 @@ _DEVICE_TOKEN_PATH = '/v2/user/device/token'
 
 # Custom scheme; flip to https://app.obitrain.com/link-device once the app ships universal-link assets.
 _LINK_DEVICE_URL = 'obitrain://link-device'
+_OPEN_LINK_HINT = 'Open this link to sign in or create an account:'
 
 
 @auth_group.command('login', help='Log in by approving a device code in the Obitrain app.')
@@ -132,25 +134,24 @@ async def _login(config: Config, output: OutputFormat, description: str | None) 
     description = description or f'obi CLI on {socket.gethostname()}'
 
     async with ObiClient(config.base_url, Credentials()) as client:
-        resp = await client.request('POST', _DEVICE_CODE_PATH, json_body={'description': description})
-        status_code, data, request_id = read_response(resp)
-        if status_code >= 400:
-            raise ApiError('device code request failed', status=status_code, body=data, request_id=request_id)
-
+        data = await request_device_code(client, description)
         user_code = data['user_code']
+        web_url = data.get('verification_uri_complete')
         waiting = f'Waiting for approval (expires in {data["expires_in"] // 60} min, Ctrl-C to cancel)...'
         if _interactive():
-            console = render_login_prompt(user_code, device_link_qr(f'{_LINK_DEVICE_URL}?code={user_code}'))
+            qr = device_link_qr(f'{_LINK_DEVICE_URL}?code={user_code}')
+            console = render_login_prompt(user_code, qr, url=web_url)
             spinner = console.status(Text(waiting, style='dim'))
         else:
+            link = f'{_OPEN_LINK_HINT}\n\n    {web_url}\n\nOr open' if web_url else 'Open'
             print(
-                f'Open the Obitrain app on your phone: Account → Link a device, and enter this code:\n\n'
+                f'{link} the Obitrain app on your phone: Account → Link a device, and enter this code:\n\n'
                 f'    {user_code}\n\n{waiting}',
                 file=sys.stderr,
             )
             spinner = nullcontext()
         with spinner:
-            token = await _poll_device_token(client, data['device_code'], data['expires_in'], data['interval'])
+            token = await poll_device_token(client, data['device_code'], data['expires_in'], data['interval'])
 
     config.store.save(Credentials(access_token=token, base_url=config.base_url))
     if _pretty(output):
@@ -160,7 +161,22 @@ async def _login(config: Config, output: OutputFormat, description: str | None) 
     return 0
 
 
-async def _poll_device_token(client: ObiClient, device_code: str, expires_in: int, interval: int) -> str:
+async def request_device_code(client: ObiClient, description: str) -> DeviceInitResp:
+    """Starts a device-code login; `verification_uri_complete` is absent on older API versions."""
+    resp = await client.request('POST', _DEVICE_CODE_PATH, json_body={'description': description})
+    status_code, data, request_id = read_response(resp)
+    if status_code >= 400:
+        raise ApiError('device code request failed', status=status_code, body=data, request_id=request_id)
+    return cast(DeviceInitResp, data)
+
+
+def device_link(data: DeviceInitResp) -> str:
+    """The URL to hand a user: the web sign-up link when the API sends one, else the app deep link."""
+    return data.get('verification_uri_complete') or f'{_LINK_DEVICE_URL}?code={data["user_code"]}'
+
+
+async def poll_device_token(client: ObiClient, device_code: str, expires_in: int, interval: int) -> str:
+    """Polls until the user approves; raises AuthError when the code expires or the request is denied."""
     expired = AuthError('device code expired; run `obi auth login` again')
     deadline = time.monotonic() + expires_in
     while time.monotonic() < deadline:
@@ -181,6 +197,8 @@ async def _poll_device_token(client: ObiClient, device_code: str, expires_in: in
             continue
         if error_code == 'token_expired':
             raise expired
+        if error_code == 'access_denied':
+            raise AuthError('login request denied; run `obi auth login` again')
         raise ApiError('device login failed', status=status_code, body=data, request_id=request_id)
     raise expired
 

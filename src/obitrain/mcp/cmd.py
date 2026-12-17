@@ -28,7 +28,7 @@ def mcp_cmd(
         if not http:
             from obitrain.mcp.stdio import run_stdio
 
-            run_stdio(build_server(config.base_url, _stdio_creds(config)))
+            run_stdio(build_server(config.base_url, _stdio_creds(config), config.store))
             return
 
         try:

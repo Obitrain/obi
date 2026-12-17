@@ -213,14 +213,21 @@ def device_link_qr(url: str) -> str | None:
     return buf.getvalue().rstrip('\n')
 
 
-def render_login_prompt(user_code: str, qr: str | None, *, console: Console | None = None) -> Console:
+def render_login_prompt(
+    user_code: str, qr: str | None, *, url: str | None = None, console: Console | None = None
+) -> Console:
     """Renders the device-login instructions as a card: app navigation hint, the user code centered
     and prominent, and the terminal QR when available. Writes to stderr so stdout stays parseable;
-    returns the console so the caller can attach the waiting spinner to the same stream."""
+    returns the console so the caller can attach the waiting spinner to the same stream. A web `url`,
+    when the API provides one, comes first so a new user can sign up from it."""
     console = console or Console(stderr=True)
     scan_hint = ' (or scan the QR with your phone camera)' if qr else ''
-    body: list[Any] = [
-        f'Open the Obitrain app on your phone: [bold]Account → Link a device[/bold],\nand enter this code{scan_hint}:',
+    body: list[Any] = []
+    if url:
+        body += ['Open this link to sign in or create an account:', Text(url, style='bold underline'), '']
+    lead = 'Or open' if url else 'Open'
+    body += [
+        f'{lead} the Obitrain app on your phone: [bold]Account → Link a device[/bold],\nand enter this code{scan_hint}:',
         '',
         Align.center(f'[bold cyan]{user_code}[/bold cyan]'),
     ]
