@@ -7,14 +7,14 @@ default:
 # Lint
 [group('dev')]
 lint:
-    uv run ruff check src tests
-    uv run ruff format --check src tests
+    uv run ruff check src tests e2e
+    uv run ruff format --check src tests e2e
 
 # Format and auto-fix
 [group('dev')]
 fmt:
-    uv run ruff format src tests
-    uv run ruff check --fix src tests
+    uv run ruff format src tests e2e
+    uv run ruff check --fix src tests e2e
 
 # Type check
 [group('dev')]
@@ -25,6 +25,11 @@ check:
 [group('dev')]
 test *args:
     uv run pytest "$@"
+
+# Login e2e (CLI + MCP) against a real API with Chrome; local only, staging by default (`--base-url`, `--channel ''`)
+[group('dev')]
+e2e *args:
+    uv run --group e2e pytest e2e --no-cov "$@"
 
 # Lint + type check + test
 [group('dev')]

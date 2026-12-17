@@ -26,6 +26,9 @@ passthrough rather than per-endpoint commands.
 - Python 3.14, `uv` + `uv_build`, src layout. Absolute imports only (ruff `ban-relative-imports`).
 - Single quotes inline, double for docstrings; `ruff format` with `quote-style = "single"`. Line length 120.
 - Prose docstrings (no Args/Returns). `collections.abc` for abstract types, builtins for concrete generics.
+- E2E (`e2e/`): `obi auth login` (approve, deny) and the MCP `login` tool, run as subprocesses against a real API
+  (`--base-url`, default staging) with Playwright on the web pages. Each run signs up one `obie2e…` account; there is
+  no account deletion. Local only: CI lints and type-checks it but does not run it.
 - Tests: pytest only; HTTP stubbed via a niquests `AsyncBaseAdapter` (see `tests/conftest.py` `StubAdapter`),
   not pytest-httpserver. Parametrize with `pytest.param(..., id=...)`.
 
@@ -33,9 +36,10 @@ passthrough rather than per-endpoint commands.
 
 ```bash
 uv sync --all-groups
-uv run ruff check src tests && uv run ruff format --check src tests
+uv run ruff check src tests e2e && uv run ruff format --check src tests e2e
 uv run ty check
 uv run pytest
+just e2e                             # login e2e against staging (tailnet + Chrome); local only, not in CI
 sh bin/codegen.sh && git diff --exit-code src/obitrain/api/models.py   # model drift gate
 uv run --group docs zensical serve   # docs preview
 ```
