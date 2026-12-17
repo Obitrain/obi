@@ -148,6 +148,39 @@ def test_login_qr_gated_on_interactive(stub, store, run_cli, no_sleep, monkeypat
     assert 'BCDF-2345' in err  # the typed code is always shown
 
 
+_WEB_URL = 'https://app.obitrain.com/link-device?code=BCDF-2345'
+_DEVICE_INIT_WEB = _DEVICE_INIT | {
+    'verification_uri': 'https://app.obitrain.com/link-device',
+    'verification_uri_complete': _WEB_URL,
+}
+
+
+@pytest.mark.parametrize(
+    ('interactive', 'init', 'has_url'),
+    [
+        pytest.param(True, _DEVICE_INIT_WEB, True, id='tty-with-url'),
+        pytest.param(False, _DEVICE_INIT_WEB, True, id='piped-with-url'),
+        pytest.param(True, _DEVICE_INIT, False, id='tty-old-api'),
+        pytest.param(False, _DEVICE_INIT, False, id='piped-old-api'),
+    ],
+)
+def test_login_prints_web_link_when_api_sends_it(
+    stub, store, run_cli, no_sleep, monkeypatch, interactive, init, has_url
+):
+    monkeypatch.setattr('obitrain.auth._interactive', lambda: interactive)
+    stub.add('POST', '/v2/user/device/code', status=200, json_body=init)
+    stub.add('POST', '/v2/user/device/token', status=200, json_body=_TOKEN_OK)
+
+    code, _, err = run_cli('auth', 'login', '--base-url', BASE)
+
+    assert code == 0
+    assert ('sign in or create an account' in err) is has_url
+    assert (_WEB_URL in err) is has_url
+    assert 'BCDF-2345' in err
+    if interactive:  # the QR keeps the app deep link, which older app versions handle
+        assert '█' in err
+
+
 def test_login_interrupt_exits_cancelled(stub, store, run_cli, monkeypatch):
     async def _interrupt(_delay):
         raise KeyboardInterrupt
@@ -162,14 +195,24 @@ def test_login_interrupt_exits_cancelled(stub, store, run_cli, monkeypatch):
     assert not store.path.exists()
 
 
-def test_login_expired_code_exits_auth(stub, store, run_cli, no_sleep):
+@pytest.mark.parametrize(
+    ('error_code', 'detail'),
+    [
+        pytest.param('token_expired', 'expired', id='expired'),
+        pytest.param('access_denied', 'denied', id='denied'),
+    ],
+)
+def test_login_terminal_poll_error_exits_auth(stub, store, run_cli, no_sleep, error_code, detail):
     stub.add('POST', '/v2/user/device/code', status=200, json_body=_DEVICE_INIT)
-    stub.add('POST', '/v2/user/device/token', status=400, json_body={'error_code': 'token_expired', 'reason': 'gone'})
+    stub.add('POST', '/v2/user/device/token', status=400, json_body={'error_code': error_code, 'reason': 'x'})
 
     code, _, err = run_cli('auth', 'login', '--base-url', BASE)
 
     assert code == 4
-    assert json.loads(err.strip().splitlines()[-1])['error'] == 'auth_required'
+    last = json.loads(err.strip().splitlines()[-1])
+    assert last['error'] == 'auth_required'
+    assert detail in last['detail']
+    assert len(stub.calls('POST', '/v2/user/device/token')) == 1
     assert not store.path.exists()
 
 

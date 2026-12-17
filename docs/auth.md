@@ -10,9 +10,12 @@ for a single process.
 obi auth login
 ```
 
-The command prints a short code and waits. In the Obitrain mobile app, open **Account -> Link a
-device**, enter the code, and approve the request. The resulting token is long-lived and can be
-revoked from the app.
+The command prints a link and a short code, then waits. Open the link to sign in or create an
+Obitrain account and approve the request; or, in the Obitrain mobile app, open **Account -> Link a
+device** and enter the code. The resulting token is long-lived and can be revoked from the app.
+
+An account created from that link has no profile yet (country, birthdate, gender): sign in to
+the Obitrain app once to fill it in.
 
 Use `--description` to choose the label shown for the token:
 

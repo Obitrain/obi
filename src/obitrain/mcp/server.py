@@ -9,9 +9,10 @@ from msgspec import Meta, Struct
 from obitrain import __version__, agent
 from obitrain.api.schema import describe_operation, hint_for, search_operations
 from obitrain.client import ObiClient, read_response
-from obitrain.creds import Credentials
+from obitrain.creds import CredentialStore, Credentials
 from obitrain.errors import ObiError
 from obitrain.mcp.asgi import App, asgi_app
+from obitrain.mcp.login import LoginFlow
 from obitrain.mcp.protocol import Headers, McpServer, ServerInfo, ToolAnnotations, ToolError
 
 INSTRUCTIONS = """\
@@ -28,6 +29,7 @@ CredsSource = Callable[[], Credentials]
 _SAFE_PATH = re.compile(r'^/(?!/)[^\s]*$')
 _MAX_SEARCH_RESULTS = 200
 _READ = ToolAnnotations(read_only_hint=True, open_world_hint=False)
+_LOGIN = ToolAnnotations(destructive_hint=False, idempotent_hint=True, open_world_hint=True)
 _WRITE = ToolAnnotations(destructive_hint=True, idempotent_hint=False, open_world_hint=False)
 
 Query = Annotated[dict[str, str | list[str]] | None, Meta(description='Query parameters; lists repeat the key.')]
@@ -61,13 +63,19 @@ class CallArgs(Struct, kw_only=True):
     query: Query = None
 
 
-def build_server(base_url: str, creds: CredsSource | None = None) -> McpServer:
+def build_server(base_url: str, creds: CredsSource | None = None, store: CredentialStore | None = None) -> McpServer:
     """MCP server proxying the Obitrain API at `base_url`.
 
     With `creds` (stdio) calls use the local obi credentials; without it (HTTP) each request must carry
-    `Authorization: Bearer <token>`, which is forwarded as is and never stored.
+    `Authorization: Bearer <token>`, which is forwarded as is and never stored. With `store` as well, a
+    `login` tool links the profile through the device-code flow and saves the token there.
     """
     server = McpServer(ServerInfo('obitrain', 'Obitrain', __version__, 'https://obitrain.github.io/obi/'), INSTRUCTIONS)
+
+    login_flow = LoginFlow(base_url, store, creds) if store is not None and creds is not None else None
+
+    def user_agent(headers: Headers) -> str:
+        return agent.user_agent('mcp', agent.agent_slug(headers.get('user-agent')))
 
     async def request(
         headers: Headers,
@@ -78,8 +86,13 @@ def build_server(base_url: str, creds: CredsSource | None = None) -> McpServer:
     ) -> str:
         if not _SAFE_PATH.match(path):
             raise ToolError(f'path must be an API path starting with a single "/", got {path!r}')
+        if login_flow is not None and creds is not None and not creds().access_token:
+            if waiting := login_flow.waiting_message():
+                raise ToolError(waiting)
+            failed = f' (the last login failed: {login_flow.failure_message()})' if login_flow.failure_message() else ''
+            raise ToolError(f'not authenticated{failed}; call the `login` tool to link your Obitrain account')
         token = _token(headers, creds)
-        ua = agent.user_agent('mcp', agent.agent_slug(headers.get('user-agent')))
+        ua = user_agent(headers)
         try:
             async with ObiClient(base_url, Credentials(access_token=token, base_url=base_url), user_agent=ua) as client:
                 resp = await client.request(method, path, params=query, json_body=body)
@@ -89,7 +102,8 @@ def build_server(base_url: str, creds: CredsSource | None = None) -> McpServer:
         if status >= 400:
             error: dict[str, Any] = {'status': status, 'method': method, 'path': path, 'body': payload}
             if status == 401:
-                error['hint'] = 'token missing, expired or revoked; create a new one with `obi auth login`'
+                fix = 'call the `login` tool' if login_flow is not None else 'create a new one with `obi auth login`'
+                error['hint'] = f'token missing, expired or revoked; {fix}'
             elif status in (404, 405, 422):
                 error['hint'] = hint_for(method, path, status)
             if request_id:
@@ -124,6 +138,13 @@ def build_server(base_url: str, creds: CredsSource | None = None) -> McpServer:
     async def api_call(args: CallArgs, headers: Headers) -> str:
         """Create, update or delete through the Obitrain API; changes the user's data."""
         return await request(headers, args.method, args.path, args.query, args.body)
+
+    if login_flow is not None:
+
+        @server.tool(NoArgs, title='Log in', annotations=_LOGIN)
+        async def login(_: NoArgs, headers: Headers) -> str:
+            """Link obi to an Obitrain account: returns a URL to open (sign in or sign up) and the code to approve."""
+            return await login_flow.start(user_agent(headers))
 
     return server
 

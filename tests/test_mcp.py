@@ -1,3 +1,4 @@
+import asyncio
 import json
 import sys
 from collections.abc import AsyncIterator, Callable, Mapping, Sequence
@@ -8,7 +9,7 @@ import pytest
 from padwan_ai.mcp import McpStdio
 
 from obitrain import __version__
-from obitrain.creds import Credentials
+from obitrain.creds import CredentialStore, Credentials
 from obitrain.mcp.asgi import MAX_BODY
 from obitrain.mcp.protocol import McpServer
 from obitrain.mcp.server import build_http_app, build_server
@@ -304,8 +305,125 @@ async def test_padwan_stdio_round_trip(cfg_dir):
     client = McpStdio(sys.executable, ['-m', 'obitrain', 'mcp'])
     async with client:
         process = client._process  # private: to check the exit code after EOF
-        assert [t.name for t in client.tools] == ['whoami', 'schema_search', 'schema_show', 'api_get', 'api_call']
+        assert [t.name for t in client.tools] == [
+            'whoami',
+            'schema_search',
+            'schema_show',
+            'api_get',
+            'api_call',
+            'login',
+        ]
         result = await client.tools[1].handler({'grep': '/v1/user'})
     assert result['isError'] is False
     assert any(op['path'] == '/v1/user' for op in json.loads(text(result)))
     assert process is not None and process.returncode == 0
+
+
+DEVICE_INIT = {'device_code': 'dc-secret', 'user_code': 'BCDF-2345', 'expires_in': 600, 'interval': 5}
+WEB_URL = 'https://app.obitrain.com/link-device?code=BCDF-2345'
+PENDING = {'error_code': 'authorization_pending', 'reason': 'Authorization pending'}
+TOKEN_OK = {'token': 'obt_new', 'description': 'obi MCP on host', 'created_at': '2026-01-01T00:00:00Z'}
+
+
+@pytest.fixture
+def login_server(stub, store, monkeypatch) -> McpServer:
+    """Stdio server with a credential store; polling sleeps only yield to the event loop."""
+    real_sleep = asyncio.sleep
+
+    async def _yield(_delay):
+        await real_sleep(0)
+
+    monkeypatch.setattr(asyncio, 'sleep', _yield)
+    return build_server(BASE_URL, store.load, store)
+
+
+async def call_login(server: McpServer, name: str = 'login') -> dict[str, Any]:
+    [reply] = await stdio(server, rpc('tools/call', {'name': name, 'arguments': {}}))
+    return reply['result']
+
+
+async def wait_for(condition: Callable[[], bool]) -> None:
+    for _ in range(100):
+        if condition():
+            return
+        await asyncio.sleep(0)
+    raise AssertionError('condition not met')
+
+
+@pytest.mark.parametrize(
+    'init, link',
+    [
+        pytest.param(DEVICE_INIT | {'verification_uri_complete': WEB_URL}, WEB_URL, id='web-link'),
+        pytest.param(DEVICE_INIT, 'obitrain://link-device?code=BCDF-2345', id='old-api-deep-link'),
+    ],
+)
+async def test_login_tool_links_the_profile(stub, store: CredentialStore, login_server, init, link):
+    stub.add('POST', '/v2/user/device/code', json_body=init)
+    stub.add('POST', '/v2/user/device/token', status=400, json_body=PENDING)
+    stub.add('POST', '/v2/user/device/token', json_body=TOKEN_OK)
+    stub.add('GET', '/v1/user', json_body={'id': 1})
+
+    result = await call_login(login_server)
+    assert result['isError'] is False
+    assert link in text(result) and 'BCDF-2345' in text(result)
+    assert json.loads(stub.calls('POST', '/v2/user/device/code')[0].body)['description'].startswith('obi MCP on ')
+
+    await wait_for(lambda: store.load().access_token == 'obt_new')
+    assert store.load().base_url == BASE_URL
+    assert (await call_login(login_server, 'whoami'))['isError'] is False
+    assert stub.calls('GET', '/v1/user')[0].headers['Authorization'] == 'Bearer obt_new'
+
+
+@pytest.mark.parametrize('together', [pytest.param(False, id='one-after-the-other'), pytest.param(True, id='at-once')])
+async def test_pending_login_is_reused_and_blocks_other_tools(stub, login_server, together):
+    stub.add('POST', '/v2/user/device/code', json_body=DEVICE_INIT | {'verification_uri_complete': WEB_URL})
+    stub.add('POST', '/v2/user/device/token', status=400, json_body=PENDING)
+
+    if together:
+        first, second = await asyncio.gather(call_login(login_server), call_login(login_server))
+    else:
+        first = await call_login(login_server)
+        second = await call_login(login_server)
+    blocked = await call_login(login_server, 'whoami')
+
+    assert text(first) == text(second)
+    assert len(stub.calls('POST', '/v2/user/device/code')) == 1
+    assert blocked['isError'] is True
+    assert text(blocked) == f'not linked yet: open {WEB_URL} and approve code BCDF-2345'
+    assert stub.calls('GET', '/v1/user') == []
+
+
+async def test_denied_login_is_reported_then_can_be_retried(stub, store, login_server):
+    stub.add('POST', '/v2/user/device/code', json_body=DEVICE_INIT)
+    stub.add('POST', '/v2/user/device/token', status=400, json_body={'error_code': 'access_denied', 'reason': 'x'})
+
+    await call_login(login_server)
+    for _ in range(20):
+        await asyncio.sleep(0)  # let the background poll fail
+    failed = await call_login(login_server, 'whoami')
+
+    assert failed['isError'] is True
+    assert 'denied' in text(failed) and '`login`' in text(failed)
+    assert store.load().access_token is None
+    await call_login(login_server)
+    assert len(stub.calls('POST', '/v2/user/device/code')) == 2
+
+
+@pytest.mark.parametrize(
+    'user_status, expected',
+    [
+        pytest.param(200, 'already logged in', id='working-token'),
+        pytest.param(401, 'approve code BCDF-2345', id='revoked-token-logs-in-again'),
+    ],
+)
+async def test_login_with_a_stored_token(stub, store, login_server, user_status, expected):
+    store.save(Credentials(access_token='tok', base_url=BASE_URL))
+    stub.add('GET', '/v1/user', status=user_status, json_body={})
+    stub.add('POST', '/v2/user/device/code', json_body=DEVICE_INIT)
+    stub.add('POST', '/v2/user/device/token', status=400, json_body=PENDING)
+
+    result = await call_login(login_server)
+
+    assert result['isError'] is False
+    assert expected in text(result)
+    assert len(stub.calls('POST', '/v2/user/device/code')) == (user_status == 401)

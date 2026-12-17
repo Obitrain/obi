@@ -22,10 +22,10 @@ uvx --from obitrain obi --help
 obi auth login
 ```
 
-`obi auth login` prints a short code (like `QX2F-LX4T`). Enter it in the Obitrain mobile app under
-**Account → Link a device**, and the CLI receives its own API token — no password typed in the
-terminal, and it works for Google/Apple accounts too. The token is long-lived and revocable from
-the app at any time.
+`obi auth login` prints a link and a short code (like `QX2F-LX4T`). Open the link to sign in or create
+an account, or enter the code in the Obitrain mobile app under **Account → Link a device**, and the CLI
+receives its own API token — no password typed in the terminal, and it works for Google/Apple accounts
+too. The token is long-lived and revocable from the app at any time.
 
 Then call anything:
 
