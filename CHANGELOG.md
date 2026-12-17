@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.0 (2026-12-17)
+
+### Feat
+
+- **auth**: sign in or sign up from the link obi prints
+
+### Fix
+
+- **docker**: apply Alpine security updates in the runtime image
+
+### Refactor
+
+- **mcp**: make LoginFlow a dataclass
+
 ## 0.4.0 (2026-12-13)
 
 ### Feat
