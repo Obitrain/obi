@@ -23,7 +23,7 @@ def test_list_grep_filters(run_cli):
         pytest.param('distance', '/v1/stats/activity/{range_type}', id='schema-field-name'),
         pytest.param('weekly', '/v1/stats/activity/{range_type}', id='param-enum-value'),
         pytest.param('user stats', '/v1/stats/activity/{range_type}', id='summary-text'),
-        pytest.param('own training history', '/v1/activities', id='description-text'),
+        pytest.param("anyone's public sessions", '/v1/activities', id='description-text'),
         pytest.param('sportitem', '/v1/stats/activity/{range_type}', id='schema-name'),
     ],
 )
@@ -55,7 +55,7 @@ def test_show_by_operation_id(run_cli):
 @pytest.mark.parametrize(
     ('args', 'expected'),
     [
-        pytest.param(('/v1/activities',), '/v1/training/sessions', id='extra-info-kept'),
+        pytest.param(('/v1/activities',), 'feed=mine', id='extra-info-kept'),
         pytest.param(('/v1/user', '-X', 'GET'), None, id='summary-duplicate-dropped'),
     ],
 )

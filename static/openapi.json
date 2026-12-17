@@ -3,7 +3,7 @@
   "info": {
     "title": "Obitrain API",
     "description": "API Endpoint for Obitrain",
-    "version": "1.104.0"
+    "version": "1.179.0"
   },
   "paths": {
     "/v1/user/login": {
@@ -283,7 +283,7 @@
           "Auth endpoint"
         ],
         "summary": "User Forgot Pwd",
-        "description": "Password reset: with `email`, send the reset email; with `token`, redirect to the app deep link.",
+        "description": "Password reset: with `email`, send the reset email; with `token` (the email's link), the set-new-password\npage, which also offers to open the app.",
         "operationId": "user_forgot_pwd_v1_user_forgot_pwd_get",
         "parameters": [
           {
@@ -800,7 +800,7 @@
           "Auth endpoint v2"
         ],
         "summary": "Start a device authorization. Returns a device_code for polling and a short",
-        "description": "Start a device authorization. Returns a device_code for polling and a short\nuser_code to approve in the mobile app. Codes expire after a few minutes.",
+        "description": "Start a device authorization. Returns a device_code for polling and a short\nuser_code to approve in the mobile app or at verification_uri. Codes expire after a few minutes.",
         "operationId": "Start_a_device_authorization__Returns_a_device_code_for_polling_and_a_short_v2_user_device_code_post",
         "requestBody": {
           "content": {
@@ -1076,7 +1076,7 @@
           "User endpoint"
         ],
         "summary": "Modify information about the user",
-        "description": "Modify information about the user",
+        "description": "Modify information about the user\nAPI tokens (obi CLI, MCP) cannot change `email` or `password`: 403 `first_party_required`.",
         "operationId": "Modify_information_about_the_user_v1_user_patch",
         "parameters": [
           {
@@ -1173,6 +1173,353 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/user/private-places": {
+      "get": {
+        "tags": [
+          "User endpoint"
+        ],
+        "summary": "List the user's private places",
+        "description": "List the user's private places",
+        "operationId": "List_the_user_s_private_places_v1_user_private_places_get",
+        "parameters": [
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivatePlacesResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "User endpoint"
+        ],
+        "summary": "Add a private place (10 at most): the maps of the routes it reaches are redrawn",
+        "description": "Add a private place (10 at most): the maps of the routes it reaches are redrawn",
+        "operationId": "Add_a_private_place__10_at_most___the_maps_of_the_routes_it_reaches_are_redrawn_v1_user_private_places_post",
+        "parameters": [
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrivatePlacePost"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivatePlaceResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/user/private-places/{place_id}": {
+      "patch": {
+        "tags": [
+          "User endpoint"
+        ],
+        "summary": "Update a private place: when its circle moves, the maps of the routes it reached or reaches are redrawn",
+        "description": "Update a private place: when its circle moves, the maps of the routes it reached or reaches are redrawn",
+        "operationId": "Update_a_private_place__when_its_circle_moves__the_maps_of_the_routes_it_reached_or_reaches_are_redrawn_v1_user_private_places__place_id__patch",
+        "parameters": [
+          {
+            "name": "place_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Place Id"
+            }
+          },
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrivatePlacePatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivatePlaceResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "User endpoint"
+        ],
+        "summary": "Delete a private place: the maps of the routes it reached are redrawn",
+        "description": "Delete a private place: the maps of the routes it reached are redrawn",
+        "operationId": "Delete_a_private_place__the_maps_of_the_routes_it_reached_are_redrawn_v1_user_private_places__place_id__delete",
+        "parameters": [
+          {
+            "name": "place_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Place Id"
+            }
+          },
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/user/source-priorities": {
+      "get": {
+        "tags": [
+          "User endpoint"
+        ],
+        "summary": "Effective per-metric provider priorities used to resolve merged sessions (defaults + the user's overrides).",
+        "description": "Effective per-metric provider priorities used to resolve merged sessions (defaults + the user's overrides).",
+        "operationId": "Effective_per_metric_provider_priorities_used_to_resolve_merged_sessions__defaults___the_user_s_overrides___v1_user_source_priorities_get",
+        "parameters": [
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SourcePriorityItem"
+                  },
+                  "title": "Response Effective Per Metric Provider Priorities Used To Resolve Merged Sessions  Defaults   The User S Overrides   V1 User Source Priorities Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "User endpoint"
+        ],
+        "summary": "Replace the user's overrides wholesale (`[]` resets to the defaults) and return the effective priorities.",
+        "description": "Replace the user's overrides wholesale (`[]` resets to the defaults) and return the effective priorities.",
+        "operationId": "Replace_the_user_s_overrides_wholesale_______resets_to_the_defaults__and_return_the_effective_priorities__v1_user_source_priorities_put",
+        "parameters": [
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SourcePriorityOverride"
+                },
+                "title": "Data"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SourcePriorityItem"
+                  },
+                  "title": "Response Replace The User S Overrides Wholesale       Resets To The Defaults  And Return The Effective Priorities  V1 User Source Priorities Put"
                 }
               }
             }
@@ -1410,6 +1757,413 @@
         }
       }
     },
+    "/v1/notifications": {
+      "get": {
+        "tags": [
+          "Notification center"
+        ],
+        "summary": "List the caller's notifications, newest first, likes grouped per session and day",
+        "description": "List the caller's notifications, newest first, likes grouped per session and day",
+        "operationId": "List_the_caller_s_notifications__newest_first__likes_grouped_per_session_and_day_v1_notifications_get",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "social",
+                "friends",
+                "sessions"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Category"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "exclusiveMinimum": 0,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "IANA time zone that likes and agent changes are grouped by day in",
+              "default": "UTC",
+              "title": "Tz"
+            },
+            "description": "IANA time zone that likes and agent changes are grouped by day in"
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lang"
+            }
+          },
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notifications/count": {
+      "get": {
+        "tags": [
+          "Notification center"
+        ],
+        "summary": "Unread notification items of the caller, for the bell",
+        "description": "Unread notification items of the caller, for the bell",
+        "operationId": "Unread_notification_items_of_the_caller__for_the_bell_v1_notifications_count_get",
+        "parameters": [
+          {
+            "name": "tz",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "IANA time zone that likes and agent changes are grouped by day in",
+              "default": "UTC",
+              "title": "Tz"
+            },
+            "description": "IANA time zone that likes and agent changes are grouped by day in"
+          },
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadCountResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notifications/read": {
+      "post": {
+        "tags": [
+          "Notification center"
+        ],
+        "summary": "Mark notifications read: given rows, every row about a session, or all",
+        "description": "Mark notifications read: given rows, every row about a session, or all",
+        "operationId": "Mark_notifications_read__given_rows__every_row_about_a_session__or_all_v1_notifications_read_post",
+        "parameters": [
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadModel"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangedIdsResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notifications/unread": {
+      "post": {
+        "tags": [
+          "Notification center"
+        ],
+        "summary": "Mark notifications unread again (undo of a read)",
+        "description": "Mark notifications unread again (undo of a read)",
+        "operationId": "Mark_notifications_unread_again__undo_of_a_read__v1_notifications_unread_post",
+        "parameters": [
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnreadModel"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangedIdsResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notifications/settings": {
+      "get": {
+        "tags": [
+          "Notification center"
+        ],
+        "summary": "Push choice per notification type (on unless turned off)",
+        "description": "Push choice per notification type (on unless turned off)",
+        "operationId": "Push_choice_per_notification_type__on_unless_turned_off__v1_notifications_settings_get",
+        "parameters": [
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationSettingsModel"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Notification center"
+        ],
+        "summary": "Set the push choice of the given notification types; returns every type's choice",
+        "description": "Set the push choice of the given notification types; returns every type's choice",
+        "operationId": "Set_the_push_choice_of_the_given_notification_types__returns_every_type_s_choice_v1_notifications_settings_put",
+        "parameters": [
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationSettingsModel"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationSettingsModel"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/feedback": {
       "post": {
         "tags": [
@@ -1464,6 +2218,124 @@
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/third-party/wahoo": {
+      "get": {
+        "tags": [
+          "Third-parties endpoint"
+        ],
+        "summary": "Create a single-use Wahoo authorization URL for the authenticated user.",
+        "description": "Create a single-use Wahoo authorization URL for the authenticated user.",
+        "operationId": "Create_a_single_use_Wahoo_authorization_URL_for_the_authenticated_user__v1_third_party_wahoo_get",
+        "parameters": [
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WahooAuthResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Third-parties endpoint"
+        ],
+        "summary": "Stop Wahoo ingestion immediately and queue permission revocation.",
+        "description": "Stop Wahoo ingestion immediately and queue permission revocation.",
+        "operationId": "Stop_Wahoo_ingestion_immediately_and_queue_permission_revocation__v1_third_party_wahoo_delete",
+        "parameters": [
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/third-party/wahoo/token": {
+      "get": {
+        "tags": [
+          "Third-parties endpoint"
+        ],
+        "summary": "Get Wahoo Token",
+        "description": "Exchange a single-use Wahoo authorization state and redirect to the app.",
+        "operationId": "get_wahoo_token_v1_third_party_wahoo_token_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
               }
             }
           }
@@ -1990,6 +2862,106 @@
         }
       }
     },
+    "/v1/third-party/samsung": {
+      "post": {
+        "tags": [
+          "Third-parties endpoint"
+        ],
+        "summary": "Get or create the samsung_id the app sends to the Samsung Health hooks.",
+        "description": "Get or create the samsung_id the app sends to the Samsung Health hooks.",
+        "operationId": "Get_or_create_the_samsung_id_the_app_sends_to_the_Samsung_Health_hooks__v1_third_party_samsung_post",
+        "parameters": [
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SamsungPOSTResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/third-party/health-connect": {
+      "post": {
+        "tags": [
+          "Third-parties endpoint"
+        ],
+        "summary": "Get or create the health_connect_id the app sends to the Health Connect hooks.",
+        "description": "Get or create the health_connect_id the app sends to the Health Connect hooks.",
+        "operationId": "Get_or_create_the_health_connect_id_the_app_sends_to_the_Health_Connect_hooks__v1_third_party_health_connect_post",
+        "parameters": [
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthConnectPOSTResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/third-party/apple/workout-types": {
       "get": {
         "tags": [
@@ -2307,9 +3279,9 @@
         "tags": [
           "Session endpoint"
         ],
-        "summary": "Load the samples for the given training session",
-        "description": "Load the samples for the given training session",
-        "operationId": "Load_the_samples_for_the_given_training_session_v1_training_session_samples_get",
+        "summary": "Load the samples for the given training session; locations in the owner's hidden areas are null for others",
+        "description": "Load the samples for the given training session; locations in the owner's hidden areas are null for others",
+        "operationId": "Load_the_samples_for_the_given_training_session__locations_in_the_owner_s_hidden_areas_are_null_for_others_v1_training_session_samples_get",
         "parameters": [
           {
             "name": "session_id",
@@ -2367,7 +3339,7 @@
                   "items": {
                     "$ref": "#/components/schemas/SampleItem"
                   },
-                  "title": "Response Load The Samples For The Given Training Session V1 Training Session Samples Get"
+                  "title": "Response Load The Samples For The Given Training Session  Locations In The Owner S Hidden Areas Are Null For Others V1 Training Session Samples Get"
                 }
               }
             }
@@ -2446,6 +3418,309 @@
                     "$ref": "#/components/schemas/LapItem"
                   },
                   "title": "Response Load The Lap Structure For The Given Training Session  V1 Training Session Laps Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/training/session/shares": {
+      "post": {
+        "tags": [
+          "Session endpoint"
+        ],
+        "summary": "Create a public share link for one of your sessions",
+        "description": "Create a public share link for one of your sessions",
+        "operationId": "Create_a_public_share_link_for_one_of_your_sessions_v1_training_session_shares_post",
+        "parameters": [
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostShareModel"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareItem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Session endpoint"
+        ],
+        "summary": "Active share links of one of your sessions, newest first",
+        "description": "Active share links of one of your sessions, newest first",
+        "operationId": "Active_share_links_of_one_of_your_sessions__newest_first_v1_training_session_shares_get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShareItem"
+                  },
+                  "title": "Response Active Share Links Of One Of Your Sessions  Newest First V1 Training Session Shares Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Session endpoint"
+        ],
+        "summary": "Revoke a share link: its page and image stop being served",
+        "description": "Revoke a share link: its page and image stop being served",
+        "operationId": "Revoke_a_share_link__its_page_and_image_stop_being_served_v1_training_session_shares_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Id"
+            }
+          },
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/training/session/shares/people": {
+      "get": {
+        "tags": [
+          "Session endpoint"
+        ],
+        "summary": "Usernames a share with the \"people\" pick would show, for the owner's card preview",
+        "description": "Usernames a share with the \"people\" pick would show, for the owner's card preview",
+        "operationId": "Usernames_a_share_with_the__people__pick_would_show__for_the_owner_s_card_preview_v1_training_session_shares_people_get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharePeople"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/training/session/tracks": {
+      "get": {
+        "tags": [
+          "Session endpoint"
+        ],
+        "summary": "Routes the session is an attempt of, with its rank on each",
+        "description": "Routes the session is an attempt of, with its rank on each",
+        "operationId": "Routes_the_session_is_an_attempt_of__with_its_rank_on_each_v1_training_session_tracks_get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SessionTrackItem"
+                  },
+                  "title": "Response Routes The Session Is An Attempt Of  With Its Rank On Each V1 Training Session Tracks Get"
                 }
               }
             }
@@ -2590,16 +3865,17 @@
               "anyOf": [
                 {
                   "type": "integer",
+                  "maximum": 500,
                   "minimum": 0
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "Maximum number of sessions to return",
+              "description": "Maximum number of sessions to return (default 100)",
               "title": "Limit"
             },
-            "description": "Maximum number of sessions to return"
+            "description": "Maximum number of sessions to return (default 100)"
           },
           {
             "name": "only_groups",
@@ -2753,6 +4029,217 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/training/tracks/{track_id}": {
+      "patch": {
+        "tags": [
+          "Session endpoint"
+        ],
+        "summary": "Rename a track",
+        "description": "Rename a track",
+        "operationId": "Rename_a_track_v1_training_tracks__track_id__patch",
+        "parameters": [
+          {
+            "name": "track_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Track Id"
+            }
+          },
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchTrackModel"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/training/tracks/{track_id}/efforts": {
+      "get": {
+        "tags": [
+          "Session endpoint"
+        ],
+        "summary": "Attempts of a track, fastest first",
+        "description": "Attempts of a track, fastest first",
+        "operationId": "Attempts_of_a_track__fastest_first_v1_training_tracks__track_id__efforts_get",
+        "parameters": [
+          {
+            "name": "track_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Track Id"
+            }
+          },
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TrackEffortItem"
+                  },
+                  "title": "Response Attempts Of A Track  Fastest First V1 Training Tracks  Track Id  Efforts Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/training/tracks/{track_id}/ghost": {
+      "get": {
+        "tags": [
+          "Session endpoint"
+        ],
+        "summary": "Time at each distance bucket of two attempts of a track, to race one against the other",
+        "description": "Time at each distance bucket of two attempts of a track, to race one against the other",
+        "operationId": "Time_at_each_distance_bucket_of_two_attempts_of_a_track__to_race_one_against_the_other_v1_training_tracks__track_id__ghost_get",
+        "parameters": [
+          {
+            "name": "track_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Track Id"
+            }
+          },
+          {
+            "name": "session_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "vs",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vs"
+            }
+          },
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackGhostResp"
                 }
               }
             }
@@ -3872,9 +5359,9 @@
         "tags": [
           "Activities"
         ],
-        "summary": "Get friends activity",
-        "description": "Get friends activity\n\nSocial feed of recent training sessions from the authenticated user's friends.\nThis is not the user's own training history \u2014 use `/v1/training/sessions` for that.",
-        "operationId": "Get_friends_activity_v1_activities_get",
+        "summary": "Get the activity feed",
+        "description": "Get the activity feed\n\nSocial feed of done training sessions, most recent first. `feed=following` (default) lists friends' and\ntraining-group sessions, `feed=all` adds anyone's public sessions, `feed=mine` lists the caller's own.",
+        "operationId": "Get_the_activity_feed_v1_activities_get",
         "parameters": [
           {
             "name": "lang",
@@ -3919,6 +5406,138 @@
             "description": "Page size (capped at 100)"
           },
           {
+            "name": "feed",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "following",
+                "mine"
+              ],
+              "type": "string",
+              "description": "`following`: friends' and training-group sessions; `all`: those plus anyone's public sessions; `mine`: the caller's own sessions",
+              "default": "following",
+              "title": "Feed"
+            },
+            "description": "`following`: friends' and training-group sessions; `all`: those plus anyone's public sessions; `mine`: the caller's own sessions"
+          },
+          {
+            "name": "sport_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only sessions of this sport",
+              "title": "Sport Id"
+            },
+            "description": "Only sessions of this sport"
+          },
+          {
+            "name": "sport_ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only sessions of any of these sports",
+              "title": "Sport Ids"
+            },
+            "description": "Only sessions of any of these sports"
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only sessions started at or after",
+              "title": "Since"
+            },
+            "description": "Only sessions started at or after"
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Case-insensitive match on session name or username",
+              "title": "Q"
+            },
+            "description": "Case-insensitive match on session name or username"
+          },
+          {
+            "name": "min_distance",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Minimum distance (meters)",
+              "title": "Min Distance"
+            },
+            "description": "Minimum distance (meters)"
+          },
+          {
+            "name": "max_distance",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Maximum distance (meters)",
+              "title": "Max Distance"
+            },
+            "description": "Maximum distance (meters)"
+          },
+          {
             "name": "obitrain",
             "in": "cookie",
             "required": false,
@@ -3942,6 +5561,522 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LoadActivitiesResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/activities/sports": {
+      "get": {
+        "tags": [
+          "Activities"
+        ],
+        "summary": "Sports present in the activity feed, most frequent first",
+        "description": "Sports present in the activity feed, most frequent first",
+        "operationId": "Sports_present_in_the_activity_feed__most_frequent_first_v1_activities_sports_get",
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lang"
+            }
+          },
+          {
+            "name": "feed",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "following",
+                "mine"
+              ],
+              "type": "string",
+              "description": "`following`: friends' and training-group sessions; `all`: those plus anyone's public sessions; `mine`: the caller's own sessions",
+              "default": "following",
+              "title": "Feed"
+            },
+            "description": "`following`: friends' and training-group sessions; `all`: those plus anyone's public sessions; `mine`: the caller's own sessions"
+          },
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedSportsResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/training/session/like": {
+      "post": {
+        "tags": [
+          "Social"
+        ],
+        "summary": "Like a session (idempotent); notifies its owner on a new like",
+        "description": "Like a session (idempotent); notifies its owner on a new like",
+        "operationId": "Like_a_session__idempotent___notifies_its_owner_on_a_new_like_v1_training_session_like_post",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Session id",
+              "title": "Id"
+            },
+            "description": "Session id"
+          },
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LikeStateResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Social"
+        ],
+        "summary": "Remove the caller's like from a session (idempotent)",
+        "description": "Remove the caller's like from a session (idempotent)",
+        "operationId": "Remove_the_caller_s_like_from_a_session__idempotent__v1_training_session_like_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Session id",
+              "title": "Id"
+            },
+            "description": "Session id"
+          },
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LikeStateResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/training/session/likes": {
+      "get": {
+        "tags": [
+          "Social"
+        ],
+        "summary": "List who liked a session, most recent first",
+        "description": "List who liked a session, most recent first",
+        "operationId": "List_who_liked_a_session__most_recent_first_v1_training_session_likes_get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Session id",
+              "title": "Id"
+            },
+            "description": "Session id"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "exclusiveMinimum": 0,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionLikersResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/training/session/comments": {
+      "get": {
+        "tags": [
+          "Social"
+        ],
+        "summary": "List the comments of a session, most recent first",
+        "description": "List the comments of a session, most recent first",
+        "operationId": "List_the_comments_of_a_session__most_recent_first_v1_training_session_comments_get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Session id",
+              "title": "Id"
+            },
+            "description": "Session id"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "exclusiveMinimum": 0,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentsResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Social"
+        ],
+        "summary": "Comment on a session; returns the created comment and notifies the session owner",
+        "description": "Comment on a session; returns the created comment and notifies the session owner",
+        "operationId": "Comment_on_a_session__returns_the_created_comment_and_notifies_the_session_owner_v1_training_session_comments_post",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Session id",
+              "title": "Id"
+            },
+            "description": "Session id"
+          },
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentPostModel"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentItem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/training/session/comment": {
+      "delete": {
+        "tags": [
+          "Social"
+        ],
+        "summary": "Delete a comment (its author or the session owner only)",
+        "description": "Delete a comment (its author or the session owner only)",
+        "operationId": "Delete_a_comment__its_author_or_the_session_owner_only__v1_training_session_comment_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Session id",
+              "title": "Id"
+            },
+            "description": "Session id"
+          },
+          {
+            "name": "comment_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Comment Id"
+            }
+          },
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResp"
                 }
               }
             }
@@ -4193,6 +6328,20 @@
         "description": "Get a list of potential friends",
         "operationId": "Get_a_list_of_potential_friends_v1_user_friends_suggestions_get",
         "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Maximum number of suggestions",
+              "default": 20,
+              "title": "Limit"
+            },
+            "description": "Maximum number of suggestions"
+          },
           {
             "name": "obitrain",
             "in": "cookie",
@@ -6209,6 +8358,140 @@
         }
       }
     },
+    "/v1/user/measurements/series": {
+      "get": {
+        "tags": [
+          "Measurement"
+        ],
+        "summary": "Get measurement series averaged per bucket",
+        "description": "Get measurement series averaged per bucket\n\nEach point is the bucket's mean date and mean value; left/right fields average the measured sides.\n`before`/`after` hold the nearest bucket outside the window so lines can run past the chart edges.",
+        "operationId": "Get_measurement_series_averaged_per_bucket_v1_user_measurements_series_get",
+        "parameters": [
+          {
+            "name": "fields",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "weight",
+                  "body_fat",
+                  "chest",
+                  "waist",
+                  "shoulders",
+                  "hips",
+                  "buttocks",
+                  "biceps",
+                  "forearms",
+                  "calves",
+                  "thighs",
+                  "knees"
+                ],
+                "type": "string"
+              },
+              "minItems": 1,
+              "description": "Fields to chart",
+              "title": "Fields"
+            },
+            "description": "Fields to chart"
+          },
+          {
+            "name": "bucket",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "day",
+                "week",
+                "month"
+              ],
+              "type": "string",
+              "description": "Average the values per day, ISO week or month",
+              "default": "day",
+              "title": "Bucket"
+            },
+            "description": "Average the values per day, ISO week or month"
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day of the window",
+              "title": "Start"
+            },
+            "description": "First day of the window"
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day of the window",
+              "title": "End"
+            },
+            "description": "Last day of the window"
+          },
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeasurementSeriesResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/stats/measurements": {
       "get": {
         "tags": [
@@ -6276,6 +8559,7 @@
               "enum": [
                 "avatar",
                 "session-map",
+                "session-share",
                 "exercise",
                 "equipment",
                 "measurement"
@@ -6350,6 +8634,7 @@
               "enum": [
                 "avatar",
                 "session-map",
+                "session-share",
                 "exercise",
                 "equipment",
                 "measurement"
@@ -6733,7 +9018,7 @@
           "Sport Metrics Endpoint"
         ],
         "summary": "Per-sport activity-detail metric overrides.",
-        "description": "Per-sport activity-detail metric overrides.\n\nReturns the default ordered list of metric keys plus per-sport overrides\nkeyed by sport_id. The mobile client looks up its session's `sport_id`\nin `overrides` and falls back to `default` when absent.",
+        "description": "Per-sport activity-detail metric overrides.\n\nReturns the default ordered list of metric keys plus per-sport overrides\nkeyed by sport_id. The mobile client looks up its session's `sport_id`\nin `overrides` and falls back to `default` when absent; `display_overrides` and `default_display`\nwork the same way for the distance and cadence units.",
         "operationId": "Per_sport_activity_detail_metric_overrides__v1_api_config_sport_metrics_get",
         "responses": {
           "200": {
@@ -6742,6 +9027,76 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SportMetricsResp"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sports": {
+      "get": {
+        "tags": [
+          "Sports"
+        ],
+        "summary": "List sports",
+        "description": "List sports\n\nOne row per name, localized in `lang` (the user's language by default).",
+        "operationId": "List_sports_v1_sports_get",
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lang"
+            }
+          },
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SportCatalogItem"
+                  },
+                  "title": "Response List Sports V1 Sports Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -6786,6 +9141,65 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GetUsersResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/public/shares/{token}": {
+      "get": {
+        "tags": [
+          "Shares"
+        ],
+        "summary": "Public view of a share link: only the picked elements of the session",
+        "description": "Public view of a share link: only the picked elements of the session",
+        "operationId": "Public_view_of_a_share_link__only_the_picked_elements_of_the_session_v1_public_shares__token__get",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          },
+          {
+            "name": "accept-language",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Accept-Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicShareResp"
                 }
               }
             }
@@ -7098,6 +9512,29 @@
             ],
             "title": "Device Name"
           },
+          "sport_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sport Id"
+          },
+          "sport_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sport Name",
+            "description": "Sport name localized with `lang`"
+          },
           "can_edit": {
             "type": "boolean",
             "title": "Can Edit"
@@ -7127,6 +9564,26 @@
               }
             ],
             "title": "Map"
+          },
+          "nb_likes": {
+            "type": "integer",
+            "title": "Nb Likes"
+          },
+          "liked_by_me": {
+            "type": "boolean",
+            "title": "Liked By Me"
+          },
+          "nb_comments": {
+            "type": "integer",
+            "title": "Nb Comments"
+          },
+          "likers": {
+            "items": {
+              "$ref": "#/components/schemas/Liker"
+            },
+            "type": "array",
+            "title": "Likers",
+            "description": "Up to 3 most recent likers, most recent first"
           }
         },
         "type": "object",
@@ -7154,10 +9611,16 @@
           "power_max",
           "speed_avg",
           "speed_max",
+          "sport_id",
+          "sport_name",
           "can_edit",
           "username",
           "avatar",
-          "map"
+          "map",
+          "nb_likes",
+          "liked_by_me",
+          "nb_comments",
+          "likers"
         ],
         "title": "ActivityItem"
       },
@@ -7333,7 +9796,10 @@
         "properties": {
           "source": {
             "type": "string",
-            "const": "zwift",
+            "enum": [
+              "zwift",
+              "trainerroad"
+            ],
             "title": "Source"
           },
           "md5": {
@@ -7440,6 +9906,17 @@
               }
             ],
             "title": "Id"
+          },
+          "share_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Id"
           }
         },
         "type": "object",
@@ -7452,6 +9929,114 @@
           "height"
         ],
         "title": "Body_Upload_new_media_v1_media__data_type__upload_post"
+      },
+      "ChangedIdsResp": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Ids",
+            "description": "Rows this call changed; pass them to the opposite call to undo it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "title": "ChangedIdsResp"
+      },
+      "CommentItem": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "User Id"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "avatar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "user_id",
+          "username",
+          "avatar",
+          "content",
+          "created_at"
+        ],
+        "title": "CommentItem"
+      },
+      "CommentPostModel": {
+        "properties": {
+          "content": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Content"
+          }
+        },
+        "type": "object",
+        "required": [
+          "content"
+        ],
+        "title": "CommentPostModel"
+      },
+      "CommentsResp": {
+        "properties": {
+          "comments": {
+            "items": {
+              "$ref": "#/components/schemas/CommentItem"
+            },
+            "type": "array",
+            "title": "Comments"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset",
+            "description": "Offset to pass to fetch the next page"
+          }
+        },
+        "type": "object",
+        "required": [
+          "comments",
+          "offset"
+        ],
+        "title": "CommentsResp"
       },
       "CountriesResp": {
         "properties": {
@@ -7655,6 +10240,16 @@
             "type": "string",
             "title": "User Code"
           },
+          "verification_uri": {
+            "type": "string",
+            "title": "Verification Uri",
+            "description": "Page where the user signs in, or creates an account, and approves"
+          },
+          "verification_uri_complete": {
+            "type": "string",
+            "title": "Verification Uri Complete",
+            "description": "verification_uri with the user code filled in"
+          },
           "expires_in": {
             "type": "integer",
             "title": "Expires In"
@@ -7668,6 +10263,8 @@
         "required": [
           "device_code",
           "user_code",
+          "verification_uri",
+          "verification_uri_complete",
           "expires_in",
           "interval"
         ],
@@ -8306,6 +10903,57 @@
         ],
         "title": "FacebookLoginPostHandler"
       },
+      "FeedSport": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
+          "nb_activities": {
+            "type": "integer",
+            "title": "Nb Activities"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "icon",
+          "nb_activities"
+        ],
+        "title": "FeedSport"
+      },
+      "FeedSportsResp": {
+        "properties": {
+          "sports": {
+            "items": {
+              "$ref": "#/components/schemas/FeedSport"
+            },
+            "type": "array",
+            "title": "Sports"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sports"
+        ],
+        "title": "FeedSportsResp"
+      },
       "FeedbackPost": {
         "properties": {
           "category": {
@@ -8339,6 +10987,90 @@
           "message"
         ],
         "title": "FeedbackPost"
+      },
+      "FieldSeries": {
+        "properties": {
+          "points": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "after": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          },
+          "first": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First",
+            "description": "Date of the field's first measurement"
+          }
+        },
+        "type": "object",
+        "required": [
+          "points"
+        ],
+        "title": "FieldSeries"
       },
       "FitFilesPostResp": {
         "properties": {
@@ -8579,6 +11311,49 @@
           "created"
         ],
         "title": "GetUsersResp"
+      },
+      "GhostAttempt": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Session Id"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/GhostPoint"
+            },
+            "type": "array",
+            "title": "Points",
+            "description": "Sorted by distance; buckets the attempt never reached are absent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id",
+          "points"
+        ],
+        "title": "GhostAttempt"
+      },
+      "GhostPoint": {
+        "properties": {
+          "distance_m": {
+            "type": "integer",
+            "title": "Distance M",
+            "description": "Distance along the track, a multiple of `bucket_m`"
+          },
+          "elapsed_s": {
+            "type": "number",
+            "title": "Elapsed S",
+            "description": "Time since the attempt left the track start"
+          }
+        },
+        "type": "object",
+        "required": [
+          "distance_m",
+          "elapsed_s"
+        ],
+        "title": "GhostPoint"
       },
       "GoogleLoginPostHandler": {
         "properties": {
@@ -9273,6 +12048,20 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "HealthConnectPOSTResp": {
+        "properties": {
+          "health_connect_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Health Connect Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "health_connect_id"
+        ],
+        "title": "HealthConnectPOSTResp"
+      },
       "HealthItem": {
         "properties": {
           "up": {
@@ -9499,6 +12288,207 @@
           "ts_start"
         ],
         "title": "LapItem"
+      },
+      "LastMeasurement": {
+        "properties": {
+          "weight": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight"
+          },
+          "body_fat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Fat"
+          },
+          "chest": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chest"
+          },
+          "waist": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waist"
+          },
+          "shoulders": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shoulders"
+          },
+          "hips": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hips"
+          },
+          "buttocks": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buttocks"
+          },
+          "biceps": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Side"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "forearms": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Side"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "calves": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Side"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "thighs": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Side"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "knees": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Side"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height",
+            "description": "Latest recorded height, in cm"
+          }
+        },
+        "type": "object",
+        "title": "LastMeasurement"
+      },
+      "LikeStateResp": {
+        "properties": {
+          "nb_likes": {
+            "type": "integer",
+            "title": "Nb Likes"
+          },
+          "liked_by_me": {
+            "type": "boolean",
+            "title": "Liked By Me"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nb_likes",
+          "liked_by_me"
+        ],
+        "title": "LikeStateResp"
+      },
+      "Liker": {
+        "properties": {
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "User Id"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "avatar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "username",
+          "avatar"
+        ],
+        "title": "Liker"
       },
       "LoadActivitiesResp": {
         "properties": {
@@ -9754,139 +12744,6 @@
         ],
         "title": "MeasurementItem"
       },
-      "MeasurementLight": {
-        "properties": {
-          "weight": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Weight"
-          },
-          "body_fat": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Body Fat"
-          },
-          "chest": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Chest"
-          },
-          "waist": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Waist"
-          },
-          "shoulders": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Shoulders"
-          },
-          "hips": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Hips"
-          },
-          "buttocks": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Buttocks"
-          },
-          "biceps": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Side"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "forearms": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Side"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "calves": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Side"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "thighs": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Side"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "knees": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Side"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "type": "object",
-        "title": "MeasurementLight"
-      },
       "MeasurementPostModel": {
         "properties": {
           "date": {
@@ -9902,8 +12759,7 @@
                 "minimum": 0.0
               },
               {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+                "type": "string"
               },
               {
                 "type": "null"
@@ -9919,8 +12775,7 @@
                 "minimum": 0.0
               },
               {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+                "type": "string"
               },
               {
                 "type": "null"
@@ -9936,8 +12791,7 @@
                 "minimum": 0.0
               },
               {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+                "type": "string"
               },
               {
                 "type": "null"
@@ -9953,8 +12807,7 @@
                 "minimum": 0.0
               },
               {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+                "type": "string"
               },
               {
                 "type": "null"
@@ -9970,8 +12823,7 @@
                 "minimum": 0.0
               },
               {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+                "type": "string"
               },
               {
                 "type": "null"
@@ -9987,8 +12839,7 @@
                 "minimum": 0.0
               },
               {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+                "type": "string"
               },
               {
                 "type": "null"
@@ -10004,8 +12855,7 @@
                 "minimum": 0.0
               },
               {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+                "type": "string"
               },
               {
                 "type": "null"
@@ -10021,8 +12871,7 @@
                 "minimum": 0.0
               },
               {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+                "type": "string"
               },
               {
                 "type": "null"
@@ -10054,8 +12903,7 @@
                         "minimum": 0.0
                       },
                       {
-                        "type": "string",
-                        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+                        "type": "string"
                       },
                       {
                         "type": "null"
@@ -10070,8 +12918,7 @@
                         "minimum": 0.0
                       },
                       {
-                        "type": "string",
-                        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+                        "type": "string"
                       },
                       {
                         "type": "null"
@@ -10101,8 +12948,7 @@
                         "minimum": 0.0
                       },
                       {
-                        "type": "string",
-                        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+                        "type": "string"
                       },
                       {
                         "type": "null"
@@ -10117,8 +12963,7 @@
                         "minimum": 0.0
                       },
                       {
-                        "type": "string",
-                        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+                        "type": "string"
                       },
                       {
                         "type": "null"
@@ -10148,8 +12993,7 @@
                         "minimum": 0.0
                       },
                       {
-                        "type": "string",
-                        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+                        "type": "string"
                       },
                       {
                         "type": "null"
@@ -10164,8 +13008,7 @@
                         "minimum": 0.0
                       },
                       {
-                        "type": "string",
-                        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+                        "type": "string"
                       },
                       {
                         "type": "null"
@@ -10195,8 +13038,7 @@
                         "minimum": 0.0
                       },
                       {
-                        "type": "string",
-                        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+                        "type": "string"
                       },
                       {
                         "type": "null"
@@ -10211,8 +13053,7 @@
                         "minimum": 0.0
                       },
                       {
-                        "type": "string",
-                        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+                        "type": "string"
                       },
                       {
                         "type": "null"
@@ -10242,8 +13083,7 @@
                         "minimum": 0.0
                       },
                       {
-                        "type": "string",
-                        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+                        "type": "string"
                       },
                       {
                         "type": "null"
@@ -10258,8 +13098,7 @@
                         "minimum": 0.0
                       },
                       {
-                        "type": "string",
-                        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+                        "type": "string"
                       },
                       {
                         "type": "null"
@@ -10440,6 +13279,38 @@
         ],
         "title": "MeasurementResp"
       },
+      "MeasurementSeriesResp": {
+        "properties": {
+          "series": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/FieldSeries"
+            },
+            "propertyNames": {
+              "enum": [
+                "weight",
+                "body_fat",
+                "chest",
+                "waist",
+                "shoulders",
+                "hips",
+                "buttocks",
+                "biceps",
+                "forearms",
+                "calves",
+                "thighs",
+                "knees"
+              ]
+            },
+            "type": "object",
+            "title": "Series"
+          }
+        },
+        "type": "object",
+        "required": [
+          "series"
+        ],
+        "title": "MeasurementSeriesResp"
+      },
       "MeasurementStats": {
         "properties": {
           "stats": {
@@ -10471,6 +13342,20 @@
           "session_to"
         ],
         "title": "MergeSessionsPOST"
+      },
+      "MetricFamily": {
+        "type": "string",
+        "enum": [
+          "heart_rate",
+          "gps_track",
+          "distance",
+          "calories",
+          "elevation",
+          "cadence",
+          "power",
+          "speed",
+          "sport"
+        ]
       },
       "MetricItem": {
         "additionalProperties": true,
@@ -10919,6 +13804,253 @@
         ],
         "title": "MuscleItem"
       },
+      "NotificationActor": {
+        "properties": {
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "User Id"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "avatar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "username",
+          "avatar"
+        ],
+        "title": "NotificationActor"
+      },
+      "NotificationItem": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Ids",
+            "description": "Notification rows this item stands for, newest first"
+          },
+          "notification_type": {
+            "$ref": "#/components/schemas/NotificationType"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "Time of the newest row"
+          },
+          "read": {
+            "type": "boolean",
+            "title": "Read",
+            "description": "False while any of its rows is unread"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "description": "Rows in the item: the likes of a session that day, or the agent changes"
+          },
+          "nb_actors": {
+            "type": "integer",
+            "title": "Nb Actors"
+          },
+          "actors": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationActor"
+            },
+            "type": "array",
+            "title": "Actors",
+            "description": "Up to 2 most recent actors, newest first"
+          },
+          "session": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NotificationSession"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The session it is about, when the caller can view it"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment",
+            "description": "Comment text, for session_comment"
+          },
+          "payload": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payload",
+            "description": "Payload of the newest row (agent change details)"
+          },
+          "friend_request_pending": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Friend Request Pending",
+            "description": "For new_friend_request: whether the request still awaits an answer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ids",
+          "notification_type",
+          "created_at",
+          "read",
+          "count",
+          "nb_actors",
+          "actors",
+          "session",
+          "comment",
+          "payload",
+          "friend_request_pending"
+        ],
+        "title": "NotificationItem"
+      },
+      "NotificationSession": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
+          "sport_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sport Id"
+          },
+          "map": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Map",
+            "description": "Static map image path, when the session has a route"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "icon",
+          "sport_id",
+          "map"
+        ],
+        "title": "NotificationSession"
+      },
+      "NotificationSetting": {
+        "properties": {
+          "notification_type": {
+            "$ref": "#/components/schemas/NotificationType"
+          },
+          "push": {
+            "type": "boolean",
+            "title": "Push"
+          }
+        },
+        "type": "object",
+        "required": [
+          "notification_type",
+          "push"
+        ],
+        "title": "NotificationSetting"
+      },
+      "NotificationSettingsModel": {
+        "properties": {
+          "settings": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationSetting"
+            },
+            "type": "array",
+            "title": "Settings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "settings"
+        ],
+        "title": "NotificationSettingsModel"
+      },
       "NotificationToken": {
         "properties": {
           "token": {
@@ -10935,6 +14067,41 @@
           "device_infos"
         ],
         "title": "NotificationToken"
+      },
+      "NotificationType": {
+        "type": "string",
+        "enum": [
+          "new_friend_request",
+          "accepted_friend_request",
+          "training_done",
+          "training_transferred",
+          "agent_session_change",
+          "session_like",
+          "session_comment"
+        ],
+        "title": "NotificationType"
+      },
+      "NotificationsResp": {
+        "properties": {
+          "notifications": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationItem"
+            },
+            "type": "array",
+            "title": "Notifications"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset",
+            "description": "Offset to pass to fetch the next page"
+          }
+        },
+        "type": "object",
+        "required": [
+          "notifications",
+          "offset"
+        ],
+        "title": "NotificationsResp"
       },
       "Objective": {
         "type": "integer",
@@ -11228,6 +14395,18 @@
             "title": "Pool Length",
             "description": "Pool length in meters (overrides the device value)"
           },
+          "sport_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sport Id",
+            "description": "Sport id (`/sports`); overrides the synced provider sport, null to fall back to it"
+          },
           "duplicate": {
             "type": "boolean",
             "title": "Duplicate",
@@ -11267,6 +14446,21 @@
           "id"
         ],
         "title": "PatchSessionModel"
+      },
+      "PatchTrackModel": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "PatchTrackModel"
       },
       "PolarAuthResp": {
         "properties": {
@@ -11341,6 +14535,37 @@
           "id"
         ],
         "title": "PostSessionResp"
+      },
+      "PostShareModel": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Session Id"
+          },
+          "picks": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "map",
+                "stats",
+                "source",
+                "tags",
+                "people",
+                "description",
+                "qr"
+              ]
+            },
+            "type": "array",
+            "title": "Picks",
+            "description": "Elements the public page may show"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id"
+        ],
+        "title": "PostShareModel"
       },
       "PowerZoneModel": {
         "properties": {
@@ -11520,6 +14745,224 @@
         ],
         "title": "PreviousSearchedItem"
       },
+      "PrivatePlaceItem": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label",
+            "description": "Address, shown to the owner only"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lon"
+          },
+          "radius_m": {
+            "type": "integer",
+            "enum": [
+              200,
+              500,
+              1000,
+              1600
+            ],
+            "title": "Radius M",
+            "description": "Radius hidden from others around the place, in meters"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "lat",
+          "lon",
+          "radius_m",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "PrivatePlaceItem"
+      },
+      "PrivatePlacePatch": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 90.0,
+                "minimum": -90.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "lon": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lon"
+          },
+          "radius_m": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "enum": [
+                  200,
+                  500,
+                  1000,
+                  1600
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Radius M"
+          }
+        },
+        "type": "object",
+        "title": "PrivatePlacePatch"
+      },
+      "PrivatePlacePost": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "lat": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Lon"
+          },
+          "radius_m": {
+            "type": "integer",
+            "enum": [
+              200,
+              500,
+              1000,
+              1600
+            ],
+            "title": "Radius M"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "lat",
+          "lon",
+          "radius_m"
+        ],
+        "title": "PrivatePlacePost"
+      },
+      "PrivatePlaceResp": {
+        "properties": {
+          "place": {
+            "$ref": "#/components/schemas/PrivatePlaceItem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "place"
+        ],
+        "title": "PrivatePlaceResp"
+      },
+      "PrivatePlacesResp": {
+        "properties": {
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/PrivatePlaceItem"
+            },
+            "type": "array",
+            "title": "Places"
+          }
+        },
+        "type": "object",
+        "required": [
+          "places"
+        ],
+        "title": "PrivatePlacesResp"
+      },
       "ProfileType": {
         "type": "integer",
         "enum": [
@@ -11533,6 +14976,223 @@
           "public",
           "friends"
         ]
+      },
+      "PublicShareResp": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
+          "sport_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sport Id"
+          },
+          "ts_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ts Start"
+          },
+          "picks": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "map",
+                "stats",
+                "source",
+                "tags",
+                "people",
+                "description",
+                "qr"
+              ]
+            },
+            "type": "array",
+            "title": "Picks"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image"
+          },
+          "geo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SessionGeo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "distance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance"
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S"
+          },
+          "speed_avg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed Avg"
+          },
+          "bpm_avg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bpm Avg"
+          },
+          "climb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Climb"
+          },
+          "calories": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calories"
+          },
+          "device_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device Name"
+          },
+          "tags": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tags"
+          },
+          "people": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "People"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "icon",
+          "sport_id",
+          "ts_start",
+          "picks",
+          "url",
+          "image"
+        ],
+        "title": "PublicShareResp"
       },
       "QuotaLimit": {
         "properties": {
@@ -11567,6 +15227,44 @@
           "groups"
         ],
         "title": "Quotas"
+      },
+      "ReadModel": {
+        "properties": {
+          "ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ids"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id",
+            "description": "Every notification about this session"
+          },
+          "all": {
+            "type": "boolean",
+            "title": "All",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "ReadModel"
       },
       "RefreshPostHandler": {
         "properties": {
@@ -11784,6 +15482,20 @@
           "ts"
         ],
         "title": "SampleItem"
+      },
+      "SamsungPOSTResp": {
+        "properties": {
+          "samsung_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Samsung Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "samsung_id"
+        ],
+        "title": "SamsungPOSTResp"
       },
       "SearchEquipmentItem": {
         "properties": {
@@ -12432,7 +16144,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "In meters"
           },
           "speed": {
             "anyOf": [
@@ -12442,7 +16155,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "In km/h; `speed_unit` only sets the display unit"
           },
           "duration": {
             "anyOf": [
@@ -12452,7 +16166,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "In seconds"
           },
           "climb": {
             "anyOf": [
@@ -12462,7 +16177,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "In meters"
           },
           "descent": {
             "anyOf": [
@@ -12472,7 +16188,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "In meters"
           },
           "nb_reps": {
             "anyOf": [
@@ -12878,6 +16595,82 @@
           "icon": {
             "type": "string",
             "title": "Icon"
+          },
+          "map": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Map",
+            "description": "Static map image path, when the session has a route"
+          },
+          "nb_likes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nb Likes"
+          },
+          "nb_comments": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nb Comments"
+          },
+          "likers": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Liker"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Likers",
+            "description": "Up to 3 most recent likers, most recent first"
+          },
+          "nb_new_social": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nb New Social",
+            "description": "Likes and comments the owner has not read yet"
+          },
+          "new_social_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Social Ids",
+            "description": "Notification ids behind `nb_new_social`, to mark exactly those read"
           }
         },
         "type": "object",
@@ -12890,7 +16683,80 @@
           "can_edit",
           "icon"
         ],
-        "title": "SessionItem"
+        "title": "SessionItem",
+        "description": "Session list item; the social fields are only filled for the caller's own sessions (`scope=me`)."
+      },
+      "SessionLiker": {
+        "properties": {
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "User Id"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "avatar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar"
+          },
+          "liked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Liked At"
+          },
+          "is_new": {
+            "type": "boolean",
+            "title": "Is New",
+            "description": "The session owner has not read this like yet (always false for others)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "username",
+          "avatar",
+          "liked_at",
+          "is_new"
+        ],
+        "title": "SessionLiker"
+      },
+      "SessionLikersResp": {
+        "properties": {
+          "likers": {
+            "items": {
+              "$ref": "#/components/schemas/SessionLiker"
+            },
+            "type": "array",
+            "title": "Likers"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset",
+            "description": "Offset to pass to fetch the next page"
+          }
+        },
+        "type": "object",
+        "required": [
+          "likers",
+          "offset"
+        ],
+        "title": "SessionLikersResp"
       },
       "SessionModel": {
         "properties": {
@@ -13157,6 +17023,18 @@
             ],
             "title": "Pool Length",
             "description": "Pool length in meters (overrides the device value)"
+          },
+          "sport_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sport Id",
+            "description": "Sport id (`/sports`); overrides the synced provider sport, null to fall back to it"
           },
           "duplicate": {
             "type": "boolean",
@@ -13467,6 +17345,24 @@
             "title": "Has Laps",
             "default": false
           },
+          "metric_sources": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/SessionSource"
+                },
+                "propertyNames": {
+                  "$ref": "#/components/schemas/MetricFamily"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metric Sources",
+            "description": "Merged sessions only: provider per metric family, e.g. {\"heart_rate\": \"polar\", \"power\": \"zwift\"}; null when a single provider supplies everything"
+          },
           "heart_zones": {
             "items": {
               "$ref": "#/components/schemas/HRZone"
@@ -13508,7 +17404,25 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "Route as the caller may see it: full for the owner, trimmed otherwise"
+          },
+          "geo_public": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SessionGeo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Owner only: the route others see (start and end removed)"
+          },
+          "geo_hidden": {
+            "type": "boolean",
+            "title": "Geo Hidden",
+            "description": "Owner only: part of the route is hidden from others",
+            "default": false
           },
           "exercises": {
             "items": {
@@ -13576,6 +17490,139 @@
         ],
         "title": "SessionResp"
       },
+      "SessionSource": {
+        "type": "string",
+        "enum": [
+          "manual",
+          "polar",
+          "withings",
+          "garmin",
+          "suunto",
+          "zwift",
+          "apple",
+          "trainerroad",
+          "wahoo",
+          "samsung",
+          "healthconnect",
+          "upload"
+        ]
+      },
+      "SessionTrackItem": {
+        "properties": {
+          "track_id": {
+            "type": "integer",
+            "title": "Track Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "rank": {
+            "type": "integer",
+            "title": "Rank"
+          },
+          "best_elapsed_s": {
+            "type": "integer",
+            "title": "Best Elapsed S"
+          },
+          "delta_to_best_s": {
+            "type": "integer",
+            "title": "Delta To Best S"
+          },
+          "is_pr": {
+            "type": "boolean",
+            "title": "Is Pr"
+          }
+        },
+        "type": "object",
+        "required": [
+          "track_id",
+          "name",
+          "attempts",
+          "rank",
+          "best_elapsed_s",
+          "delta_to_best_s",
+          "is_pr"
+        ],
+        "title": "SessionTrackItem"
+      },
+      "ShareItem": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "token": {
+            "type": "string",
+            "title": "Token"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "picks": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "map",
+                "stats",
+                "source",
+                "tags",
+                "people",
+                "description",
+                "qr"
+              ]
+            },
+            "type": "array",
+            "title": "Picks"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image",
+            "description": "URL of the uploaded card (og:image)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "token",
+          "url",
+          "picks",
+          "created_at"
+        ],
+        "title": "ShareItem"
+      },
+      "SharePeople": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array",
+        "title": "SharePeople",
+        "description": "Usernames a \"people\" pick would show."
+      },
       "Side": {
         "properties": {
           "left": {
@@ -13608,6 +17655,76 @@
         ],
         "title": "Side"
       },
+      "SourcePriorityItem": {
+        "properties": {
+          "metric": {
+            "$ref": "#/components/schemas/MetricFamily"
+          },
+          "source": {
+            "$ref": "#/components/schemas/SessionSource"
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority",
+            "description": "Effective priority (lower wins); null = unranked, used as last resort"
+          },
+          "default_priority": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Priority"
+          },
+          "overridden": {
+            "type": "boolean",
+            "title": "Overridden"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric",
+          "source",
+          "priority",
+          "default_priority",
+          "overridden"
+        ],
+        "title": "SourcePriorityItem"
+      },
+      "SourcePriorityOverride": {
+        "properties": {
+          "metric": {
+            "$ref": "#/components/schemas/MetricFamily"
+          },
+          "source": {
+            "$ref": "#/components/schemas/SessionSource"
+          },
+          "priority": {
+            "type": "integer",
+            "multipleOf": 10.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Priority",
+            "description": "10, 20, 30, \u2026; lower wins"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric",
+          "source",
+          "priority"
+        ],
+        "title": "SourcePriorityOverride"
+      },
       "SpeedUnit": {
         "type": "string",
         "enum": [
@@ -13617,6 +17734,64 @@
           "min/500m",
           "mph"
         ]
+      },
+      "SportCatalogItem": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "icon"
+        ],
+        "title": "SportCatalogItem"
+      },
+      "SportDisplay": {
+        "properties": {
+          "distance_scale": {
+            "type": "string",
+            "enum": [
+              "short",
+              "long"
+            ],
+            "title": "Distance Scale"
+          },
+          "cadence_unit": {
+            "type": "string",
+            "enum": [
+              "rpm",
+              "steps",
+              "strokes"
+            ],
+            "title": "Cadence Unit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "distance_scale",
+          "cadence_unit"
+        ],
+        "title": "SportDisplay",
+        "description": "Units a sport's distance and cadence are shown in; enums mirror the CHECKs of 0321_sport_display_settings.sql."
       },
       "SportItem": {
         "properties": {
@@ -13681,12 +17856,24 @@
             },
             "type": "object",
             "title": "Overrides"
+          },
+          "default_display": {
+            "$ref": "#/components/schemas/SportDisplay"
+          },
+          "display_overrides": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SportDisplay"
+            },
+            "type": "object",
+            "title": "Display Overrides"
           }
         },
         "type": "object",
         "required": [
           "default",
-          "overrides"
+          "overrides",
+          "default_display",
+          "display_overrides"
         ],
         "title": "SportMetricsResp"
       },
@@ -13948,7 +18135,7 @@
           "last": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/MeasurementLight"
+                "$ref": "#/components/schemas/LastMeasurement"
               },
               {
                 "type": "null"
@@ -14112,7 +18299,8 @@
                 "type": "null"
               }
             ],
-            "title": "Distance"
+            "title": "Distance",
+            "description": "In meters"
           },
           "speed": {
             "anyOf": [
@@ -14123,7 +18311,8 @@
                 "type": "null"
               }
             ],
-            "title": "Speed"
+            "title": "Speed",
+            "description": "In km/h"
           },
           "duration": {
             "anyOf": [
@@ -14134,7 +18323,8 @@
                 "type": "null"
               }
             ],
-            "title": "Duration"
+            "title": "Duration",
+            "description": "In seconds"
           },
           "climb": {
             "anyOf": [
@@ -14145,7 +18335,8 @@
                 "type": "null"
               }
             ],
-            "title": "Climb"
+            "title": "Climb",
+            "description": "In meters"
           },
           "descent": {
             "anyOf": [
@@ -14156,7 +18347,8 @@
                 "type": "null"
               }
             ],
-            "title": "Descent"
+            "title": "Descent",
+            "description": "In meters"
           },
           "nb_reps": {
             "anyOf": [
@@ -14670,6 +18862,133 @@
         ],
         "title": "TokenResp"
       },
+      "TrackEffortItem": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Session Id"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At",
+            "description": "UTC timestamp of the first track sample"
+          },
+          "elapsed_s": {
+            "type": "integer",
+            "title": "Elapsed S"
+          },
+          "moving_s": {
+            "type": "integer",
+            "title": "Moving S"
+          },
+          "distance_m": {
+            "type": "number",
+            "title": "Distance M"
+          },
+          "avg_hr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Hr"
+          },
+          "avg_power": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Power"
+          },
+          "avg_speed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Speed",
+            "description": "km/h over the moving time"
+          },
+          "rank": {
+            "type": "integer",
+            "title": "Rank"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id",
+          "started_at",
+          "elapsed_s",
+          "moving_s",
+          "distance_m",
+          "avg_hr",
+          "avg_power",
+          "avg_speed",
+          "rank"
+        ],
+        "title": "TrackEffortItem"
+      },
+      "TrackGhostResp": {
+        "properties": {
+          "track_id": {
+            "type": "integer",
+            "title": "Track Id"
+          },
+          "distance_m": {
+            "type": "number",
+            "title": "Distance M"
+          },
+          "bucket_m": {
+            "type": "integer",
+            "title": "Bucket M"
+          },
+          "session": {
+            "$ref": "#/components/schemas/GhostAttempt"
+          },
+          "vs": {
+            "$ref": "#/components/schemas/GhostAttempt"
+          }
+        },
+        "type": "object",
+        "required": [
+          "track_id",
+          "distance_m",
+          "bucket_m",
+          "session",
+          "vs"
+        ],
+        "title": "TrackGhostResp"
+      },
+      "TrackResp": {
+        "properties": {
+          "track_id": {
+            "type": "integer",
+            "title": "Track Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "track_id",
+          "name"
+        ],
+        "title": "TrackResp"
+      },
       "TrainingStatus": {
         "type": "integer",
         "enum": [
@@ -14763,6 +19082,37 @@
           "icon"
         ],
         "title": "TrainingTemplateGETModel"
+      },
+      "UnreadCountResp": {
+        "properties": {
+          "unread": {
+            "type": "integer",
+            "title": "Unread",
+            "description": "Unread items, grouped as in the list"
+          }
+        },
+        "type": "object",
+        "required": [
+          "unread"
+        ],
+        "title": "UnreadCountResp"
+      },
+      "UnreadModel": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "title": "UnreadModel"
       },
       "UrlItem": {
         "properties": {
@@ -14924,6 +19274,50 @@
                 "type": "null"
               }
             ]
+          },
+          "map_style": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "scarlet",
+                  "alpine",
+                  "gradient",
+                  "night"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Map Style"
+          },
+          "map_colour": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "plain",
+                  "heart_rate",
+                  "speed",
+                  "elevation"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Map Colour"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserMetaPatch"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -14940,6 +19334,44 @@
           "user"
         ],
         "title": "UserGetResp"
+      },
+      "UserMeta": {
+        "properties": {
+          "onboarding_completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Onboarding Completed At"
+          }
+        },
+        "type": "object",
+        "title": "UserMeta",
+        "description": "App UI state stored on the user; add new keys here."
+      },
+      "UserMetaPatch": {
+        "properties": {
+          "onboarding_completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Onboarding Completed At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "UserMetaPatch"
       },
       "UserPatchResp": {
         "properties": {
@@ -15057,6 +19489,31 @@
             "type": "boolean",
             "title": "Verified"
           },
+          "map_style": {
+            "type": "string",
+            "enum": [
+              "scarlet",
+              "alpine",
+              "gradient",
+              "night"
+            ],
+            "title": "Map Style",
+            "description": "Style of the user's feed maps, as everyone sees them"
+          },
+          "map_colour": {
+            "type": "string",
+            "enum": [
+              "plain",
+              "heart_rate",
+              "speed",
+              "elevation"
+            ],
+            "title": "Map Colour",
+            "description": "Metric colouring the route on the user's feed maps"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/UserMeta"
+          },
           "avatar": {
             "anyOf": [
               {
@@ -15080,6 +19537,9 @@
           "suunto_status": {
             "$ref": "#/components/schemas/ThirdPartyStatus"
           },
+          "wahoo_status": {
+            "$ref": "#/components/schemas/ThirdPartyStatus"
+          },
           "quotas": {
             "$ref": "#/components/schemas/Quotas"
           }
@@ -15093,10 +19553,14 @@
           "weight_system",
           "temp_system",
           "verified",
+          "map_style",
+          "map_colour",
+          "meta",
           "polar_status",
           "withings_status",
           "garmin_status",
           "suunto_status",
+          "wahoo_status",
           "quotas"
         ],
         "title": "UserResp"
@@ -15208,6 +19672,19 @@
           "public",
           "friends"
         ]
+      },
+      "WahooAuthResp": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "WahooAuthResp"
       },
       "WeightSystem": {
         "type": "integer",
@@ -15621,6 +20098,10 @@
       "description": "Endpoint used to send APN or FCM notification to users (need to be admin)"
     },
     {
+      "name": "Notification center",
+      "description": "The caller's in-app notifications, their read state and push choices"
+    },
+    {
       "name": "Feedback Endpoint",
       "description": "User-submitted feedback (e.g. device requests)"
     },
@@ -15630,7 +20111,11 @@
     },
     {
       "name": "Activities",
-      "description": "Friends activity feed (not the user's own sessions)"
+      "description": "Activity feed: others' sessions or the caller's own"
+    },
+    {
+      "name": "Social",
+      "description": "Likes and comments on training sessions"
     },
     {
       "name": "Friends"
@@ -15683,8 +20168,16 @@
       "description": ""
     },
     {
+      "name": "Sports",
+      "description": "Sport catalog, e.g. to pick the sport of a planned session"
+    },
+    {
       "name": "E2E",
       "description": "E2E test user provisioning"
+    },
+    {
+      "name": "Shares",
+      "description": "Public session share links (no auth)."
     }
   ]
 }
