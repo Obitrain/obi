@@ -1,10 +1,12 @@
 import asyncio
+import hashlib
 import json
 import sys
 from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from typing import Any
 
 import msgspec
+import niquests
 import pytest
 from padwan_ai.mcp import McpStdio
 
@@ -311,6 +313,8 @@ async def test_padwan_stdio_round_trip(cfg_dir):
             'schema_show',
             'api_get',
             'api_call',
+            'import_fit',
+            'fit_status',
             'login',
         ]
         result = await client.tools[1].handler({'grep': '/v1/user'})
@@ -427,3 +431,179 @@ async def test_login_with_a_stored_token(stub, store, login_server, user_status,
     assert result['isError'] is False
     assert expected in text(result)
     assert len(stub.calls('POST', '/v2/user/device/code')) == (user_status == 401)
+
+
+# Import FIT
+
+FIT = bytes([14, 0x10, 0, 0, 10, 0, 0, 0]) + b'.FIT' + b'\x00\x00' + b'ride data'
+MD5 = hashlib.md5(FIT).hexdigest()
+FIT_PATH = f'/fit/v2/123/456789_{MD5[-10:]}.fit'
+FIT_URL = f'https://s3eu.coros.com{FIT_PATH}'
+UPLOAD = '/v1/third-party/fit/upload'
+SESSION = '0199e7a2-0000-7000-8000-000000000001'
+
+
+async def import_fit(arguments: dict[str, Any], token: str | None = 'tok') -> tuple[bool, Any]:
+    server = build_server(BASE_URL, lambda: Credentials(access_token=token))
+    [reply] = await stdio(server, rpc('tools/call', {'name': 'import_fit', 'arguments': arguments}))
+    result = reply['result']
+    return result['isError'], text(result) if result['isError'] else json.loads(text(result))
+
+
+@pytest.mark.parametrize(
+    'download, upload, expected',
+    [
+        pytest.param(
+            {'content': FIT, 'headers': {'ETag': f'"{MD5}"'}},
+            {'status': 201, 'json_body': {'status': 'Session created', 'session_id': SESSION}},
+            {'status': 'imported', 'session_id': SESSION},
+            id='imported',
+        ),
+        pytest.param(
+            {'content': FIT},
+            {'status': 201, 'json_body': {'session_id': SESSION}},
+            {'status': 'imported', 'session_id': SESSION},
+            id='no-etag-name-checksum-enough',
+        ),
+        pytest.param(
+            {'content': FIT, 'headers': {'ETag': f'"{MD5}"'}},
+            {'status': 409, 'json_body': {'reason': 'Fit file already exists', 'session_id': SESSION}},
+            {'status': 'already_imported', 'session_id': SESSION},
+            id='already-imported',
+        ),
+        pytest.param(
+            {'content': FIT},
+            {'status': 422, 'json_body': {'reason': 'The file uploaded was not a valid fit file'}},
+            {'status': 'failed', 'reason': 'Obitrain answered HTTP 422: The file uploaded was not a valid fit file'},
+            id='rejected-by-obitrain',
+        ),
+        pytest.param(
+            {'content': FIT[:-3], 'headers': {'ETag': f'"{MD5}"'}},
+            None,
+            {'status': 'failed', 'reason': 'download incomplete or altered: checksum mismatch, retry later'},
+            id='truncated-checksum-mismatch',
+        ),
+        pytest.param(
+            {'content': FIT, 'headers': {'Content-Length': str(len(FIT) + 10)}},
+            None,
+            {'status': 'failed', 'reason': 'download incomplete: size differs from what COROS announced, retry later'},
+            id='truncated-shorter-than-announced',
+        ),
+        pytest.param(
+            {'content': FIT, 'headers': {'Content-Length': str(200 * 1024 * 1024)}},
+            None,
+            {'status': 'failed', 'reason': 'file larger than 100 MB'},
+            id='too-large',
+        ),
+        pytest.param(
+            {'status': 302, 'headers': {'Location': 'http://169.254.169.254/'}},
+            None,
+            {'status': 'failed', 'reason': 'COROS answered with a redirect, which is refused'},
+            id='redirect-refused',
+        ),
+        pytest.param(
+            {'status': 403, 'text': '<Error>AccessDenied</Error>'},
+            None,
+            {'status': 'failed', 'reason': 'COROS answered HTTP 403 (an expired or already used link?)'},
+            id='coros-error',
+        ),
+    ],
+)
+async def test_import_fit(stub, download, upload, expected):
+    stub.add('GET', FIT_PATH, **download)
+    if upload:
+        stub.add('POST', UPLOAD, **upload)
+
+    is_error, results = await import_fit({'urls': [FIT_URL], 'names': ['Morning ride']})
+
+    assert not is_error
+    assert results == [{'index': 0, 'name': 'Morning ride', **expected}]
+    [fetch] = stub.calls('GET', FIT_PATH)
+    assert 'Authorization' not in fetch.headers
+    sent = stub.calls('POST', UPLOAD)
+    assert len(sent) == (1 if upload else 0)
+    if sent:
+        body = sent[0].body if isinstance(sent[0].body, bytes) else b''
+        assert sent[0].headers['Authorization'] == 'Bearer tok'
+        assert sent[0].headers['Content-Type'].startswith('multipart/form-data')
+        assert b'name="source"\r\n\r\nupload' in body and b'name="name"\r\n\r\nMorning ride' in body
+        assert FIT in body
+
+
+@pytest.mark.parametrize(
+    'url',
+    [
+        pytest.param(FIT_URL.replace('s3eu.coros.com', 'evil.test'), id='other-host'),
+        pytest.param(FIT_URL.replace('https://', 'http://'), id='plain-http'),
+        pytest.param(f'{FIT_URL}?x=1', id='query-string'),
+        pytest.param(FIT_URL.replace('/fit/v2/123/', '/fit/v2/123/../../'), id='path-traversal'),
+        pytest.param(FIT_URL.replace(f'456789_{MD5[-10:]}.fit', 'ride.gpx'), id='not-fit-name'),
+    ],
+)
+async def test_import_fit_rejects_other_links(stub, url):
+    is_error, results = await import_fit({'urls': [url]})
+
+    assert not is_error
+    assert results == [{'index': 0, 'name': 'link 1', 'status': 'failed', 'reason': results[0]['reason']}]
+    assert 'COROS FIT link' in results[0]['reason'] and url not in json.dumps(results)
+    assert stub.requests == []
+
+
+async def test_import_fit_keeps_going_after_a_failed_link(stub, monkeypatch):
+    stub.add('GET', FIT_PATH, content=FIT)
+    stub.add('POST', UPLOAD, status=201, json_body={'session_id': SESSION})
+    real_send, sent = stub.send, []
+
+    async def flaky_send(request, *args, **kwargs):
+        if request.method == 'POST' and not sent:
+            sent.append(request)
+            raise niquests.exceptions.ConnectionError('reset')
+        return await real_send(request, *args, **kwargs)
+
+    monkeypatch.setattr(stub, 'send', flaky_send)
+
+    _, results = await import_fit({'urls': ['https://evil.test/a.fit', FIT_URL, FIT_URL]})
+
+    assert [(r['index'], r['status']) for r in results] == [(0, 'failed'), (1, 'failed'), (2, 'imported')]
+    assert results[1]['reason'] == 'could not reach Obitrain (ConnectionError), retry'
+
+
+@pytest.mark.parametrize(
+    'token, upload_status, expected',
+    [
+        pytest.param(None, None, 'obi auth login', id='logged-out'),
+        pytest.param('tok', 401, 'token missing, expired or revoked', id='token-revoked'),
+    ],
+)
+async def test_import_fit_needs_a_valid_login(stub, token, upload_status, expected):
+    stub.add('GET', FIT_PATH, content=FIT)
+    if upload_status:
+        stub.add('POST', UPLOAD, status=upload_status, json_body={'detail': 'Not authenticated'})
+
+    is_error, message = await import_fit({'urls': [FIT_URL]}, token=token)
+
+    assert is_error and expected in message
+
+
+@pytest.mark.parametrize(
+    'urls',
+    [pytest.param([], id='none'), pytest.param([FIT_URL] * 11, id='more-than-10')],
+)
+async def test_import_fit_link_count(stub, urls):
+    is_error, _ = await import_fit({'urls': urls})
+
+    assert is_error and stub.requests == []
+
+
+async def test_fit_status_forwards_session_ids(stub):
+    rows = [{'session_id': SESSION, 'indexed_at': None, 'error': None}]
+    stub.add('GET', '/v1/third-party/fit/files', json_body=rows)
+    server = build_server(BASE_URL, lambda: Credentials(access_token='tok'))
+
+    [reply] = await stdio(
+        server, rpc('tools/call', {'name': 'fit_status', 'arguments': {'session_ids': [SESSION, SESSION[:-1] + '2']}})
+    )
+
+    assert json.loads(text(reply['result'])) == rows
+    [sent] = stub.calls('GET', '/v1/third-party/fit/files')
+    assert (sent.url or '').count('session_id=') == 2

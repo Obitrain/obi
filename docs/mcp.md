@@ -10,6 +10,8 @@ use the Obitrain API as tools: read your sessions and stats, look up endpoints, 
 | `schema_show` | Parameters, body and responses of one operation |
 | `api_get` | `GET` any API path (read-only) |
 | `api_call` | `POST`/`PUT`/`PATCH`/`DELETE` any API path, marked destructive so clients ask first |
+| `import_fit` | Local server only: downloads COROS FIT links on your computer and uploads them as sessions ([Import from COROS](coros.md)) |
+| `fit_status` | Local server only: whether imported FIT files were parsed into their sessions |
 | `login` | Local server only: returns a link and code to link your account, then saves the token (no `obi auth login` needed) |
 
 Every call runs as you, with your token: the server only sees what your account can see. Calls carry

@@ -3,7 +3,7 @@
   "info": {
     "title": "Obitrain API",
     "description": "API Endpoint for Obitrain",
-    "version": "1.179.0"
+    "version": "1.185.0"
   },
   "paths": {
     "/v1/user/login": {
@@ -2415,8 +2415,14 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string",
-              "format": "uuid",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
               "title": "State"
             }
           }
@@ -2505,18 +2511,32 @@
           {
             "name": "code",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": "string",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
               "title": "Code"
             }
           },
           {
             "name": "state",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": "string",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
               "title": "State"
             }
           }
@@ -2714,18 +2734,32 @@
           {
             "name": "code",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": "string",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
               "title": "Code"
             }
           },
           {
             "name": "state",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": "string",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
               "title": "State"
             }
           }
@@ -2795,6 +2829,77 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/FitFilesPostResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/third-party/fit/files": {
+      "get": {
+        "tags": [
+          "Third-parties endpoint"
+        ],
+        "summary": "Get the indexing status of FIT files",
+        "description": "Get the indexing status of FIT files",
+        "operationId": "Get_the_indexing_status_of_FIT_files_v1_third_party_fit_files_get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "minItems": 1,
+              "maxItems": 50,
+              "description": "Sessions to look up; other users' sessions are left out",
+              "title": "Session Id"
+            },
+            "description": "Sessions to look up; other users' sessions are left out"
+          },
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FitFileStatus"
+                  },
+                  "title": "Response Get The Indexing Status Of Fit Files V1 Third Party Fit Files Get"
                 }
               }
             }
@@ -4684,6 +4789,110 @@
                     "$ref": "#/components/schemas/api__routers__training__exercises__exercise__ExerciseItem"
                   },
                   "title": "Response Loads User Exercises V1 Training Exercises Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/training/exercises/history": {
+      "get": {
+        "tags": [
+          "Exercises endpoint"
+        ],
+        "summary": "The user's last logged sets of each exercise, one entry per session, newest first",
+        "description": "The user's last logged sets of each exercise, one entry per session, newest first",
+        "operationId": "The_user_s_last_logged_sets_of_each_exercise__one_entry_per_session__newest_first_v1_training_exercises_history_get",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "minItems": 1,
+              "maxItems": 50,
+              "description": "Exercises to look up",
+              "title": "Ids"
+            },
+            "description": "Exercises to look up"
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only sessions that started before this time, e.g. the session being logged",
+              "title": "Before"
+            },
+            "description": "Only sessions that started before this time, e.g. the session being logged"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 20,
+              "minimum": 1,
+              "description": "Sessions per exercise",
+              "default": 10,
+              "title": "Limit"
+            },
+            "description": "Sessions per exercise"
+          },
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExerciseHistory"
+                  },
+                  "title": "Response The User S Last Logged Sets Of Each Exercise  One Entry Per Session  Newest First V1 Training Exercises History Get"
                 }
               }
             }
@@ -9798,7 +10007,8 @@
             "type": "string",
             "enum": [
               "zwift",
-              "trainerroad"
+              "trainerroad",
+              "upload"
             ],
             "title": "Source"
           },
@@ -10572,6 +10782,28 @@
         "type": "object",
         "title": "ExerciseGroupModel"
       },
+      "ExerciseHistory": {
+        "properties": {
+          "exercise_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Exercise Id"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/HistorySession"
+            },
+            "type": "array",
+            "title": "Sessions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exercise_id",
+          "sessions"
+        ],
+        "title": "ExerciseHistory"
+      },
       "ExerciseNameGetResp": {
         "properties": {
           "name_taken": {
@@ -11071,6 +11303,80 @@
           "points"
         ],
         "title": "FieldSeries"
+      },
+      "FitFileStatus": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "session_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Session Id"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "added_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Added At"
+          },
+          "indexed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Indexed At",
+            "description": "Set once the file is parsed into the session"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "Why the indexer gave up on the file (e.g. multisport); the raw file is kept"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "session_id",
+          "source",
+          "name",
+          "size",
+          "added_at",
+          "indexed_at",
+          "error"
+        ],
+        "title": "FitFileStatus"
       },
       "FitFilesPostResp": {
         "properties": {
@@ -12072,6 +12378,103 @@
         },
         "type": "object",
         "title": "HealthItem"
+      },
+      "HistorySession": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "ts_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ts Start"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/HistorySet"
+            },
+            "type": "array",
+            "title": "Sets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "ts_start",
+          "name",
+          "sets"
+        ],
+        "title": "HistorySession"
+      },
+      "HistorySet": {
+        "properties": {
+          "side": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "left",
+                  "right"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Side"
+          },
+          "nb_reps": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Metric_int_int_"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "duration": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Metric_int_int_"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Metric_float_float_"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "side",
+          "nb_reps",
+          "duration",
+          "weight"
+        ],
+        "title": "HistorySet"
       },
       "ImageItem": {
         "properties": {
@@ -19498,7 +19901,7 @@
               "night"
             ],
             "title": "Map Style",
-            "description": "Style of the user's feed maps, as everyone sees them"
+            "description": "Style of the user's new feed maps; maps already drawn keep theirs"
           },
           "map_colour": {
             "type": "string",
@@ -19509,7 +19912,7 @@
               "elevation"
             ],
             "title": "Map Colour",
-            "description": "Metric colouring the route on the user's feed maps"
+            "description": "Metric colouring the route on the user's new feed maps"
           },
           "meta": {
             "$ref": "#/components/schemas/UserMeta"

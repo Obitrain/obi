@@ -6,7 +6,7 @@ from typing import Any
 
 from piou import Option
 
-from obitrain.client import ObiClient, read_response
+from obitrain.client import FormFile, ObiClient, read_response
 from obitrain.config import Config
 from obitrain.errors import EXIT_AUTH, EXIT_CLIENT, EXIT_OK, EXIT_SERVER, ObiError
 from obitrain.options import ConfigArg, OutputOpt
@@ -18,6 +18,9 @@ def api_cmd(
     config: Config = ConfigArg,
     method: str | None = Option(None, '-X', '--method', help='HTTP method (default GET, or POST when -d is set).'),
     data: str | None = Option(None, '-d', '--data', help='Request body; @file or @- / - for stdin. Implies POST.'),
+    form: list[str] = Option(
+        None, '-F', '--form', help='Multipart fields: k=v or k=@file [...] (file sent as is). Implies POST.'
+    ),
     query: list[str] = Option(None, '-q', '--query', help='Query params: k=v [k=v ...].'),
     header: list[str] = Option(None, '-H', '--header', help='Headers: k:v [k:v ...].'),
     output: OutputFormat = OutputOpt,
@@ -26,7 +29,7 @@ def api_cmd(
     """Make an authenticated request to any Obitrain API path (e.g. `obi api /v1/training/sessions -q limit=1`)."""
     from obitrain.runner import execute
 
-    execute(_run(config, path, method, data, query or [], header or [], output, dry_run))
+    execute(_run(config, path, method, data, form or [], query or [], header or [], output, dry_run))
 
 
 async def _run(
@@ -34,6 +37,7 @@ async def _run(
     path: str,
     method: str | None,
     data: str | None,
+    form: Sequence[str],
     query: Sequence[str],
     header: Sequence[str],
     output: OutputFormat,
@@ -41,8 +45,11 @@ async def _run(
 ) -> int:
     params = _parse_pairs(query, '=', 'query')
     headers = _parse_headers(header)
+    if data is not None and form:
+        raise ObiError('use either -d (body) or -F (multipart form), not both')
     body, is_json = _read_body(data)
-    resolved_method = (method or ('POST' if data is not None else 'GET')).upper()
+    fields, files = _read_form(form)
+    resolved_method = (method or ('POST' if data is not None or form else 'GET')).upper()
 
     if dry_run:
         render(
@@ -52,6 +59,11 @@ async def _run(
                 'query': params,
                 'headers': _redact({**({'Authorization': 'Bearer …'} if config.creds.access_token else {}), **headers}),
                 'body': body,
+                **(
+                    {'form': {**fields, **{k: f'@{name} ({len(raw)} bytes)' for k, (name, raw, _) in files.items()}}}
+                    if form
+                    else {}
+                ),
             },
             output,
         )
@@ -63,7 +75,8 @@ async def _run(
             _target(path),
             params=params or None,
             json_body=body if is_json else None,
-            data=None if is_json else body,
+            data=fields if form else None if is_json else body,
+            files=files or None,
             headers=headers or None,
         )
         status, payload, request_id = read_response(resp)
@@ -127,6 +140,25 @@ def _read_body(data: str | None) -> tuple[Any, bool]:
         return json.loads(raw), True
     except ValueError:
         return raw, False
+
+
+def _read_form(items: Sequence[str]) -> tuple[dict[str, str], dict[str, FormFile]]:
+    """Splits -F pairs into plain fields and files (`k=@path`, read as bytes)."""
+    fields: dict[str, str] = {}
+    files: dict[str, FormFile] = {}
+    for item in items:
+        key, found, value = item.partition('=')
+        if not found or not key.strip():
+            raise ObiError(f'invalid form field {item!r}; expected key=value or key=@file')
+        if value.startswith('@'):
+            path = Path(value[1:]).expanduser()
+            try:
+                files[key.strip()] = (path.name, path.read_bytes(), 'application/octet-stream')
+            except OSError as exc:
+                raise ObiError(f'cannot read {path}: {exc.strerror}') from exc
+        else:
+            fields[key.strip()] = value
+    return fields, files
 
 
 def _target(path: str) -> str:

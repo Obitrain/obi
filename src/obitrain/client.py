@@ -7,6 +7,8 @@ from obitrain import agent
 from obitrain.creds import Credentials
 
 QueryValue = str | list[str]
+# (file name, content, content type) of a multipart file field
+FormFile = tuple[str, bytes, str]
 
 
 def new_session(base_url: str) -> niquests.AsyncSession:
@@ -53,15 +55,18 @@ class ObiClient:
         *,
         params: Mapping[str, QueryValue] | None = None,
         json_body: Any = None,
-        data: bytes | str | None = None,
+        data: bytes | str | Mapping[str, str] | None = None,
+        files: Mapping[str, FormFile] | None = None,
         headers: Mapping[str, str] | None = None,
     ) -> niquests.Response:
+        """With `files`, sends multipart/form-data: `data` then holds the other form fields."""
         merged = {'User-Agent': self._user_agent, **self._auth_headers(), **(headers or {})}
         return await self._http.request(
             method.upper(),
             path,
             params=dict(params) if params else None,
             json=json_body,
-            data=data,
+            data=dict(data) if isinstance(data, Mapping) else data,
+            files=dict(files) if files else None,
             headers=merged,
         )

@@ -15,6 +15,7 @@ nav = [
   { "Discovering the API" = "schema.md" },
   { "Making requests" = "api.md" },
   { "MCP server" = "mcp.md" },
+  { "Import from COROS" = "coros.md" },
 ]
 
 [project.theme]
