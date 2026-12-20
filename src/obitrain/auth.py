@@ -128,7 +128,8 @@ def _require_store(config: Config) -> None:
         raise ObiError('this profile uses an ephemeral token (--token/OBI_TOKEN); nothing to persist')
 
 
-async def _login(config: Config, output: OutputFormat, description: str | None) -> int:
+async def authenticate_device(config: Config, description: str | None = None) -> Credentials:
+    """Runs the interactive/stderr device-code login flow and saves the resulting credentials."""
     _require_store(config)
     assert config.store is not None
     description = description or f'obi CLI on {socket.gethostname()}'
@@ -153,7 +154,13 @@ async def _login(config: Config, output: OutputFormat, description: str | None) 
         with spinner:
             token = await poll_device_token(client, data['device_code'], data['expires_in'], data['interval'])
 
-    config.store.save(Credentials(access_token=token, base_url=config.base_url))
+    creds = Credentials(access_token=token, base_url=config.base_url)
+    config.store.save(creds)
+    return creds
+
+
+async def _login(config: Config, output: OutputFormat, description: str | None) -> int:
+    await authenticate_device(config, description)
     if _pretty(output):
         render_confirm('logged in', f'profile {config.profile}', config.base_url)
     else:
