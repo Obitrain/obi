@@ -40,6 +40,18 @@ obi skill install obitrain-coach --target all           # all three
 obi skill install obitrain-coach --dir ./.agents/skills # custom project directory
 ```
 
+## Reacting to workouts automatically
+
+Pair your coach workspace with `obi watch` (see [Events & watch](events.md)) to debrief synced or
+completed workouts automatically — either continuously or from a cron/systemd timer with `--once`:
+
+```bash
+obi watch --once --exclude-agent -t session.synced -t session.completed \
+  --exec 'claude -p "Debrief the workout event on stdin using the obitrain-coach skill"'
+```
+
+Pass `--exclude-agent` so comments or edits written by your coach via `obi` never trigger a loop.
+
 ## Privacy & safety notes
 
 - **Model provider privacy:** running an agent locally still sends the Obitrain data it fetches
