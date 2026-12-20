@@ -12,7 +12,7 @@ passthrough rather than per-endpoint commands.
 - `src/obitrain/api/cmd.py` — generic `obi api <PATH>` (`-X/-d/-q/-H/-o/-n`).
 - `src/obitrain/api/schema.py` — `obi schema` discovery; reads the packaged `src/obitrain/api/openapi.json`.
 - `src/obitrain/api/models.py` — **generated** TypedDicts (do not edit; `sh bin/codegen.sh`).
-- `src/obitrain/coach/` — `obi coach` group (`init` workspace scaffold, `skill` print/install, `context` concurrent athlete snapshot) and bundled templates under `templates/`.
+- `src/obitrain/skills/` — `obi skill` (`list`/`show`/`install`) and `obi init` offline workspace scaffold; bundled templates live under `templates/`.
 - `src/obitrain/mcp/` — `obi mcp`: tools in `server.py` over an SDK-free MCP core (`protocol.py`, msgspec) served on
   stdio (`stdio.py`) or as a bare ASGI app (`asgi.py`, uvicorn from the `mcp` extra).
 - `src/obitrain/{config,creds,output,errors,runner,options}.py` — config resolution, 0600 per-profile

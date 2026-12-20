@@ -133,15 +133,15 @@ OBI_AGENT_MODE=1 OBI_TOKEN="<api token>" vibe -p "use obi to fetch /v1/user" --e
 See the [agent quickstart](https://obitrain.github.io/obi/agent-quickstart/) for the complete
 workflow, including per-tool setup.
 
-## Local AI coach
+## Local AI coach & skills
 
-Scaffold a workspace for your own local coach agent (`AGENTS.md`, `CLAUDE.md`, `athlete.md`, and the
-bundled `obitrain-coach` skill):
+Scaffold a workspace for your own local AI coach (`AGENTS.md`, `athlete.md`, and the bundled
+`obitrain-coach` skill), or install the skill into an existing setup:
 
 ```bash
-obi coach init ./my-coach --login       # authenticate, scaffold, pre-fill athlete.md
-obi coach context --json                # one-call athlete snapshot (profile, zones, recent & upcoming)
-obi coach skill --install all           # install only the skill into existing agent setups
+obi auth login --description "coach-bot"
+obi init ./my-coach                             # scaffold AGENTS.md, athlete.md, and SKILL.md
+obi skill install obitrain-coach --target all   # install only the skill (~/.agents, ~/.claude, ~/.codex)
 ```
 
 See the [local AI coach guide](https://obitrain.github.io/obi/coach/).

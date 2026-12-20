@@ -1,60 +1,52 @@
 # Local AI Coach
 
-`obi coach` lets you connect your own local AI agent (Claude Code, OpenAI Codex, Mistral Vibe,
-or any shell-capable agent) to Obitrain — bringing your own model subscription, private training
-notes, and guardrails.
+Connect your own local AI agent (Claude Code, OpenAI Codex, Mistral Vibe, or any shell-capable
+agent) to Obitrain — bringing your own model subscription, private notes, and guardrails.
 
 ## Quick start
 
 ```bash
 obi auth login --description "coach-bot"
-obi coach init ./my-coach
+obi init ./my-coach
 cd my-coach
 ```
 
-Edit `athlete.md` with your goals, schedule, and injury guardrails, then start your agent:
+Launch your agent (`claude`, `codex`, or `vibe`) inside `my-coach`. On the first run, the agent
+reads `AGENTS.md`, fetches your Obitrain profile via `obi api`, interviews you on your goals,
+schedule, and injury guardrails, and writes `athlete.md`.
 
-```bash
-claude        # reads CLAUDE.md -> AGENTS.md
-codex         # reads AGENTS.md
-vibe          # reads AGENTS.md (set OBI_AGENT_MODE=1)
-```
+### What `obi init` creates
 
-Pass `--login` to run device-code login during `obi coach init`, or `--no-fetch` to scaffold
-offline without pulling your current Obitrain profile into `athlete.md`.
+| File | Purpose | Overwritten by `--force`? |
+|---|---|---|
+| `AGENTS.md` | Entry point and safety guardrails (read by Claude Code, Codex, Vibe) | Yes |
+| `.agents/skills/obitrain-coach/SKILL.md` | Onboarding interview, orient recipes, planning & debrief workflows | Yes |
+| `athlete.md` | Your goals, schedule, equipment, and injury guardrails | **Never** |
 
-### What `obi coach init` creates
-
-| File | Purpose |
-|---|---|
-| `AGENTS.md` | Operating rules and safety guardrails for the coach agent |
-| `CLAUDE.md` | `@AGENTS.md` pointer for Claude Code |
-| `athlete.md` | Editable athlete profile, pre-filled with your Obitrain zones & latest measurements |
-| `.agents/skills/obitrain-coach/SKILL.md` | Coach workflows: orient, plan/adjust sessions, strength sessions, post-workout debrief |
-
-Re-running `obi coach init` skips existing files so your edits are preserved; pass `--force` to
-overwrite.
+Re-run `obi init ./my-coach --force` after upgrading `obi` to refresh the managed templates without
+touching your personal `athlete.md`.
 
 ## Installing only the skill
 
 If you already maintain a training repository and only want the bundled coach skill:
 
 ```bash
-obi coach skill --install claude    # ~/.claude/skills/obitrain-coach/SKILL.md
-obi coach skill --install codex     # ~/.codex/skills/obitrain-coach/SKILL.md
-obi coach skill --install agents    # ~/.agents/skills/obitrain-coach/SKILL.md
-obi coach skill --install all       # all three
-obi coach skill --dir ./.agents/skills
-obi coach skill                     # print SKILL.md to stdout
+obi skill list                                          # list bundled skills
+obi skill show obitrain-coach                           # print SKILL.md to stdout
+obi skill install obitrain-coach                        # -> ~/.agents/skills/obitrain-coach/SKILL.md
+obi skill install obitrain-coach --target claude        # -> ~/.claude/skills/obitrain-coach/SKILL.md
+obi skill install obitrain-coach --target codex         # -> ~/.codex/skills/obitrain-coach/SKILL.md
+obi skill install obitrain-coach --target all           # all three
+obi skill install obitrain-coach --dir ./.agents/skills # custom project directory
 ```
 
-## Single-call athlete snapshot
+## Privacy & safety notes
 
-```bash
-obi coach context --json
-obi coach context --days 21 --upcoming-days 14 --weeks 6 --json
-```
-
-`obi coach context` fetches your user profile, sport profiles (FTP, zones, pool length), latest
-measurements, weekly activity stats, recent completed sessions, and upcoming planned sessions
-concurrently in one command.
+- **Model provider privacy:** running an agent locally still sends the Obitrain data it fetches
+  (and `athlete.md`) to whichever remote LLM provider backs your agent. Body measurements are kept
+  opt-in in the coach skill.
+- **Keep `athlete.md` private:** avoid committing personal health or schedule notes to a public git
+  repository.
+- **Guardrails are advisory:** the "confirm before writing" and "never edit completed sessions"
+  rules live in Markdown; your `obi` API token has write access to sessions. Revoke the token from
+  the Obitrain app (**Account → API tokens**) at any time.
