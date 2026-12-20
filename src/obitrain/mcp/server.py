@@ -13,6 +13,7 @@ from obitrain.creds import CredentialStore, Credentials
 from obitrain.errors import ObiError
 from obitrain.mcp.asgi import App, asgi_app
 from obitrain.mcp.login import LoginFlow
+from obitrain.mcp.oauth import Gate, OAuthConfig
 from obitrain.mcp.protocol import Headers, McpServer, ServerInfo, ToolAnnotations, ToolError
 
 INSTRUCTIONS = """\
@@ -149,12 +150,13 @@ def build_server(base_url: str, creds: CredsSource | None = None, store: Credent
     return server
 
 
-def build_http_app(base_url: str, allowed_hosts: Sequence[str] = ()) -> App:
+def build_http_app(base_url: str, allowed_hosts: Sequence[str] = (), oauth: OAuthConfig | None = None) -> App:
     """Stateless streamable-HTTP app at `/mcp` plus a `/healthz` probe.
 
     `allowed_hosts` lists the public hostname(s) accepted in `Host`/`Origin`; empty accepts localhost only.
+    With `oauth`, callers authorize through the Obitrain authorization server instead of a static bearer.
     """
-    return asgi_app(build_server(base_url), allowed_hosts)
+    return asgi_app(build_server(base_url), allowed_hosts, Gate(oauth) if oauth else None)
 
 
 def _token(headers: Headers, creds: CredsSource | None) -> str:

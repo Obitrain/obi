@@ -1,8 +1,10 @@
 import asyncio
 import json
 import sys
+from contextlib import nullcontext
 from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from typing import Any
+from urllib.parse import parse_qsl
 
 import msgspec
 import pytest
@@ -10,7 +12,9 @@ from padwan_ai.mcp import McpStdio
 
 from obitrain import __version__
 from obitrain.creds import CredentialStore, Credentials
-from obitrain.mcp.asgi import MAX_BODY
+from obitrain.errors import ObiError
+from obitrain.mcp.asgi import MAX_BODY, App
+from obitrain.mcp.oauth import OAuthConfig, oauth_from_env
 from obitrain.mcp.protocol import McpServer
 from obitrain.mcp.server import build_http_app, build_server
 from obitrain.mcp.stdio import serve_stdio
@@ -37,8 +41,26 @@ async def http(
     path: str = '/mcp',
     raw: bytes | None = None,
     allowed_hosts: Sequence[str] = (HOST,),
+    app: App | None = None,
 ) -> tuple[int, Any]:
     """Calls the HTTP app once; returns (status, JSON body or None). A None header value drops that header."""
+    status, _, body = await http_full(
+        message, headers=headers, method=method, path=path, raw=raw, allowed_hosts=allowed_hosts, app=app
+    )
+    return status, body
+
+
+async def http_full(
+    message: Any = None,
+    *,
+    headers: Mapping[str, str | None] | None = None,
+    method: str = 'POST',
+    path: str = '/mcp',
+    raw: bytes | None = None,
+    allowed_hosts: Sequence[str] = (HOST,),
+    app: App | None = None,
+) -> tuple[int, dict[str, str], Any]:
+    """`http`, also returning the response headers."""
     base = {'host': HOST, 'accept': 'application/json, text/event-stream', 'content-type': 'application/json'}
     sent = {k: v for k, v in (base | dict(headers or {})).items() if v is not None}
     body = raw if raw is not None else msgspec.json.encode(message)
@@ -56,9 +78,10 @@ async def http(
     async def send(event: dict[str, Any]) -> None:
         replies.append(event)
 
-    await build_http_app(BASE_URL, allowed_hosts)(scope, receive, send)
+    await (app or build_http_app(BASE_URL, allowed_hosts))(scope, receive, send)
     start, end = replies
-    return start['status'], json.loads(end['body']) if end['body'] else None
+    sent_headers = {k.decode(): v.decode() for k, v in start['headers']}
+    return start['status'], sent_headers, json.loads(end['body']) if end['body'] else None
 
 
 async def call_tool(name: str, arguments: Mapping[str, Any], auth: str | None = 'Bearer t') -> dict[str, Any]:
@@ -295,6 +318,9 @@ async def test_stdio_answers_requests_only():
         pytest.param({'raw': b'[]'}, 400, id='batch'),
         pytest.param({'path': '/other'}, 404, id='unknown-path'),
         pytest.param({'method': 'GET', 'path': '/healthz', 'headers': {'host': '10.0.0.5:8000'}}, 200, id='healthz'),
+        pytest.param(
+            {'method': 'GET', 'path': '/.well-known/oauth-protected-resource/mcp'}, 404, id='no-metadata-without-oauth'
+        ),
     ],
 )
 async def test_http_status(kwargs, status):
@@ -427,3 +453,189 @@ async def test_login_with_a_stored_token(stub, store, login_server, user_status,
     assert result['isError'] is False
     assert expected in text(result)
     assert len(stub.calls('POST', '/v2/user/device/code')) == (user_status == 401)
+
+
+# OAuth
+
+OAUTH = OAuthConfig(
+    resource=f'https://{HOST}/mcp',
+    auth_server='https://auth.test',
+    client_id='obi-mcp',
+    client_secret='s3cret',
+    token_url='https://auth.test/oauth/token',
+)
+CHALLENGE = f'Bearer resource_metadata="https://{HOST}/.well-known/oauth-protected-resource/mcp", '
+
+
+def oauth_app(**changes: Any) -> App:
+    return build_http_app(BASE_URL, (HOST,), OAuthConfig(**vars(OAUTH) | changes))
+
+
+def exchanged(token: str = 'api-jwt', scope: str = 'read write', expires_in: int = 300) -> dict[str, Any]:
+    return {'access_token': token, 'token_type': 'Bearer', 'expires_in': expires_in, 'scope': scope}
+
+
+@pytest.mark.parametrize('path', ['/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp'])
+async def test_oauth_serves_resource_metadata(path):
+    status, headers, body = await http_full(method='GET', path=path, headers={'host': '10.0.0.5'}, app=oauth_app())
+    assert (status, headers['access-control-allow-origin']) == (200, '*')
+    assert body == {
+        'resource': f'https://{HOST}/mcp',
+        'authorization_servers': ['https://auth.test'],
+        'scopes_supported': ['read', 'write'],
+        'bearer_methods_supported': ['header'],
+        'resource_name': 'Obitrain',
+        'resource_documentation': 'https://obitrain.github.io/obi/',
+    }
+
+
+@pytest.mark.parametrize(
+    ('auth', 'exchange', 'changes', 'status', 'challenge'),
+    [
+        pytest.param(None, None, {}, 401, 'scope="read write"', id='no-token'),
+        pytest.param('Basic abc', None, {}, 401, 'scope="read write"', id='wrong-scheme'),
+        pytest.param('Bearer app-jwt', None, {}, 401, 'error="invalid_token", scope="read write"', id='unknown-token'),
+        pytest.param(
+            'Bearer obt_x',
+            None,
+            {'allow_api_tokens': False},
+            401,
+            'error="invalid_token", scope="read write"',
+            id='api-token-after-grace',
+        ),
+        pytest.param(
+            'Bearer obm_x',
+            (400, {'error': 'invalid_request'}),
+            {},
+            401,
+            'error="invalid_token", scope="read write"',
+            id='expired-access-token',
+        ),
+        pytest.param(
+            'Bearer obm_x',
+            (400, {'error': 'invalid_grant'}),
+            {},
+            401,
+            'error="invalid_token", scope="read write"',
+            id='revoked-grant',
+        ),
+        pytest.param('Bearer obm_x', (401, {'error': 'invalid_client'}), {}, 502, None, id='bad-server-secret'),
+        pytest.param('Bearer obm_x', (200, {'token_type': 'Bearer'}), {}, 502, None, id='no-access-token'),
+    ],
+)
+async def test_oauth_refuses_without_calling_the_api(stub, auth, exchange, changes, status, challenge):
+    if exchange:
+        stub.add('POST', '/oauth/token', status=exchange[0], json_body=exchange[1])
+    got, headers, body = await http_full(
+        rpc('tools/call', {'name': 'whoami', 'arguments': {}}),
+        headers={'authorization': auth},
+        app=oauth_app(**changes),
+    )
+    assert (got, headers.get('www-authenticate')) == (status, challenge and CHALLENGE + challenge)
+    assert body['error']['message']
+    assert stub.calls('GET', '/v1/user') == []
+
+
+@pytest.mark.parametrize(
+    ('token', 'expires_in', 'later', 'exchanges', 'forwarded'),
+    [
+        pytest.param('obm_a', 300, 290, 1, 'Bearer api-jwt', id='exchanged-then-cached'),
+        pytest.param('obm_a', 300, 296, 2, 'Bearer api-jwt', id='cache-expires-with-the-token'),
+        pytest.param('obm_a', 5, 0, 2, 'Bearer api-jwt', id='about-to-expire-not-cached'),
+        pytest.param('obt_a', None, 0, 0, 'Bearer obt_a', id='api-token-in-grace'),
+    ],
+)
+async def test_oauth_forwards_an_api_token_never_the_callers(
+    stub, monkeypatch, token, expires_in, later, exchanges, forwarded
+):
+    stub.add('POST', '/oauth/token', json_body=exchanged(expires_in=expires_in or 0))
+    stub.add('GET', '/v1/user', json_body={'id': 7})
+    app = oauth_app()
+    for now in (1000.0, 1000.0 + later):
+        monkeypatch.setattr('obitrain.mcp.oauth.monotonic', lambda now=now: now)
+        status, reply = await http(
+            rpc('tools/call', {'name': 'whoami', 'arguments': {}}),
+            headers={'authorization': f'Bearer {token}'},
+            app=app,
+        )
+        assert (status, reply['result']['isError']) == (200, False)
+    calls = stub.calls('POST', '/oauth/token')
+    assert len(calls) == exchanges
+    assert [r.headers['Authorization'] for r in stub.calls('GET', '/v1/user')] == [forwarded, forwarded]
+    if calls:
+        assert calls[0].headers['Authorization'] == 'Basic b2JpLW1jcDpzM2NyZXQ='
+        body = calls[0].body
+        assert dict(parse_qsl(body.decode() if isinstance(body, bytes) else str(body))) == {
+            'grant_type': 'urn:ietf:params:oauth:grant-type:token-exchange',
+            'subject_token': token,
+            'subject_token_type': 'urn:ietf:params:oauth:token-type:access_token',
+        }
+
+
+@pytest.mark.parametrize(
+    ('scope', 'tool', 'arguments', 'status'),
+    [
+        pytest.param('read', 'api_get', {'path': '/v1/user'}, 200, id='read-reads'),
+        pytest.param('read', 'api_call', {'method': 'POST', 'path': '/v1/x'}, 403, id='read-cannot-write'),
+        pytest.param('write', 'api_call', {'method': 'POST', 'path': '/v1/x'}, 200, id='write-writes'),
+        pytest.param('write', 'api_get', {'path': '/v1/user'}, 200, id='write-includes-read'),
+    ],
+)
+async def test_oauth_checks_the_scope(stub, scope, tool, arguments, status):
+    stub.add('POST', '/oauth/token', json_body=exchanged(scope=scope))
+    stub.add('GET', '/v1/user', json_body={})
+    stub.add('POST', '/v1/x', json_body={})
+    got, headers, _ = await http_full(
+        rpc('tools/call', {'name': tool, 'arguments': arguments}),
+        headers={'authorization': 'Bearer obm_a'},
+        app=oauth_app(),
+    )
+    assert got == status
+    if status == 403:
+        assert headers['www-authenticate'] == CHALLENGE + 'error="insufficient_scope", scope="read write"'
+        assert stub.calls('POST', '/v1/x') == []
+
+
+@pytest.mark.parametrize(
+    ('env', 'expected'),
+    [
+        pytest.param({}, None, id='off'),
+        pytest.param(
+            {
+                'OBI_MCP_AUTH_SERVER': 'https://auth.test/',
+                'OBI_MCP_RESOURCE': f'https://{HOST}/mcp',
+                'OBI_MCP_CLIENT_SECRET': 's3cret',
+            },
+            OAUTH,
+            id='defaults',
+        ),
+        pytest.param(
+            {
+                'OBI_MCP_AUTH_SERVER': 'https://auth.test',
+                'OBI_MCP_RESOURCE': f'https://{HOST}/mcp',
+                'OBI_MCP_CLIENT_SECRET': 's3cret',
+                'OBI_MCP_CLIENT_ID': 'other',
+                'OBI_MCP_TOKEN_URL': 'http://api.internal/oauth/token',
+                'OBI_MCP_ACCEPT_API_TOKENS': 'false',
+            },
+            OAuthConfig(
+                resource=f'https://{HOST}/mcp',
+                auth_server='https://auth.test',
+                client_id='other',
+                client_secret='s3cret',
+                token_url='http://api.internal/oauth/token',
+                allow_api_tokens=False,
+            ),
+            id='overrides',
+        ),
+        pytest.param(
+            {'OBI_MCP_AUTH_SERVER': 'https://auth.test', 'OBI_MCP_RESOURCE': f'https://{HOST}/mcp'},
+            'OBI_MCP_CLIENT_SECRET must',
+            id='no-secret',
+        ),
+        pytest.param({'OBI_MCP_AUTH_SERVER': 'https://auth.test'}, 'OBI_MCP_RESOURCE and', id='nothing-else'),
+    ],
+)
+def test_oauth_from_env(env, expected):
+    with pytest.raises(ObiError, match=expected) if isinstance(expected, str) else nullcontext():
+        assert oauth_from_env(env) == expected
