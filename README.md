@@ -142,9 +142,10 @@ Scaffold a workspace for your own local AI coach (`AGENTS.md`, `athlete.md`, and
 obi auth login --description "coach-bot"
 obi init ./my-coach                             # scaffold AGENTS.md, athlete.md, and SKILL.md
 obi skill install obitrain-coach --target all   # install only the skill (~/.agents, ~/.claude, ~/.codex)
+obi watch --exclude-agent -t session.synced --exec 'claude -p "Debrief the workout on stdin"'
 ```
 
-See the [local AI coach guide](https://obitrain.github.io/obi/coach/).
+See the [local AI coach guide](https://obitrain.github.io/obi/coach/) and [events & watch](https://obitrain.github.io/obi/events/).
 
 ## MCP server
 
