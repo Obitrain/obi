@@ -23,6 +23,7 @@ def mcp_cmd(
 ):
     """Run the Obitrain MCP server: stdio with your obi login, or HTTP where each client sends its own token."""
     with guard():
+        from obitrain.mcp.oauth import oauth_from_env
         from obitrain.mcp.server import build_http_app, build_server
 
         if not http:
@@ -40,7 +41,7 @@ def mcp_cmd(
             ) from exc
 
         hosts = allowed_host or [h.strip() for h in os.environ.get('OBI_MCP_ALLOWED_HOSTS', '').split(',') if h.strip()]
-        app = build_http_app(config.base_url, hosts)
+        app = build_http_app(config.base_url, hosts, oauth_from_env())
         uvicorn.run(app, host=host, port=port, proxy_headers=True, lifespan='off')
 
 

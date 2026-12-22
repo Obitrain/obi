@@ -104,6 +104,26 @@ It speaks MCP protocol versions `2025-11-25`, `2025-06-18` and `2025-03-26`, and
 Clients send `Authorization: Bearer <token>`; the server never falls back to credentials stored on the
 host. `GET /healthz` is the readiness probe.
 
+### OAuth
+
+With `OBI_MCP_AUTH_SERVER` set, the server is an OAuth 2.1 protected resource of that authorization server,
+as the [MCP authorization spec](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization)
+describes. It serves its metadata (RFC 9728) at `/.well-known/oauth-protected-resource` and at the path form
+for its resource, answers a request without a valid token with `401` and a `WWW-Authenticate` challenge, and
+answers `api_call` with a read-only token with `403 insufficient_scope`. It never forwards the client's
+token: it exchanges each `obm_` access token at the authorization server (RFC 8693) for a short-lived API
+token, cached until that token expires. The client secret comes from the authorization server's operator,
+so this mode serves the Obitrain deployment.
+
+| Setting | Purpose |
+|---|---|
+| `OBI_MCP_AUTH_SERVER` | Issuer of the authorization server, e.g. `https://auth.obitrain.com`; turns OAuth on |
+| `OBI_MCP_RESOURCE` | This server's resource URL, e.g. `https://mcp.obitrain.com/mcp` (required) |
+| `OBI_MCP_CLIENT_SECRET` | The server's client secret for the token exchange (required) |
+| `OBI_MCP_CLIENT_ID` | Its client id (default `obi-mcp`) |
+| `OBI_MCP_TOKEN_URL` | Token endpoint (default `<issuer>/oauth/token`) |
+| `OBI_MCP_ACCEPT_API_TOKENS` | `0` refuses `obt_` API tokens; by default they are still forwarded as is |
+
 !!! note
     claude.ai and ChatGPT web connectors require an OAuth sign-in flow, which the server does not offer
     yet. Use the clients above.
