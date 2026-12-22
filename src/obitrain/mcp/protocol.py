@@ -133,13 +133,14 @@ class McpServer:
         self.tools: dict[str, Tool[Any]] = {}
 
     def tool[A: Struct](
-        self, args: type[A], *, title: str, annotations: ToolAnnotations
+        self, args: type[A], *, title: str, annotations: ToolAnnotations, guide: str | None = None
     ) -> Callable[[Handler[A]], Handler[A]]:
-        """Registers a coroutine as a tool named after it, described by its docstring, taking `args`."""
+        """Registers a coroutine as a tool named after it, described by its docstring then `guide`, taking `args`."""
 
         def register(fn: Handler[A]) -> Handler[A]:
             name = fn.__name__
-            spec = ToolSpec(name, title, inspect.getdoc(fn) or '', input_schema(args), annotations)
+            description = '\n\n'.join(part.strip() for part in (inspect.getdoc(fn), guide) if part)
+            spec = ToolSpec(name, title, description, input_schema(args), annotations)
             self.tools[name] = Tool(spec, args, fn)
             return fn
 

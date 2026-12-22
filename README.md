@@ -133,6 +133,19 @@ OBI_AGENT_MODE=1 OBI_TOKEN="<api token>" vibe -p "use obi to fetch /v1/user" --e
 See the [agent quickstart](https://obitrain.github.io/obi/agent-quickstart/) for the complete
 workflow, including per-tool setup.
 
+## Local AI coach & skills
+
+Scaffold a workspace for your own local AI coach (`AGENTS.md`, `athlete.md`, and the bundled
+`obitrain-coach` skill), or install the skill into an existing setup:
+
+```bash
+obi auth login --description "coach-bot"
+obi init ./my-coach                             # scaffold AGENTS.md, athlete.md, and SKILL.md
+obi skill install obitrain-coach --target all   # install only the skill (~/.agents, ~/.claude, ~/.codex)
+```
+
+See the [local AI coach guide](https://obitrain.github.io/obi/coach/).
+
 ## MCP server
 
 `obi mcp` serves the API as MCP tools (`whoami`, `schema_search`, `schema_show`, `api_get`, `api_call`) for

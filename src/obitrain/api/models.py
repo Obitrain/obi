@@ -43,7 +43,7 @@ class BaseGroupItem(TypedDict):
 
 
 class BodyUploadAFitFileAndCreateASessionForItV1ThirdPartyFitUploadPost(TypedDict):
-    source: Literal['zwift', 'trainerroad']
+    source: Literal['zwift', 'trainerroad', 'upload']
     md5: str
     path: str
     size: int
@@ -228,6 +228,18 @@ class FieldSeries(TypedDict):
     before: NotRequired[tuple[str, float] | None]
     after: NotRequired[tuple[str, float] | None]
     first: NotRequired[str | None]
+
+
+
+class FitFileStatus(TypedDict):
+    id: int
+    session_id: str
+    source: str
+    name: str | None
+    size: int
+    added_at: str
+    indexed_at: str | None
+    error: str | None
 
 
 
@@ -1369,6 +1381,14 @@ class HTTPValidationError(TypedDict):
 
 
 
+class HistorySet(TypedDict):
+    side: Literal['left', 'right'] | None
+    nb_reps: MetricIntInt | None
+    duration: MetricIntInt | None
+    weight: MetricFloatFloat | None
+
+
+
 class LastMeasurement(TypedDict):
     weight: NotRequired[float | None]
     body_fat: NotRequired[float | None]
@@ -1821,6 +1841,14 @@ class GroupResp(TypedDict):
 
 
 
+class HistorySession(TypedDict):
+    id: str
+    ts_start: str
+    name: str | None
+    sets: list[HistorySet]
+
+
+
 class MeasurementResp(TypedDict):
     weight: NotRequired[float | None]
     body_fat: NotRequired[float | None]
@@ -1889,3 +1917,9 @@ class PostMeasurementResp(TypedDict):
 
 class UserGetResp(TypedDict):
     user: UserResp
+
+
+
+class ExerciseHistory(TypedDict):
+    exercise_id: str
+    sessions: list[HistorySession]

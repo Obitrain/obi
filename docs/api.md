@@ -4,7 +4,7 @@
 `gh api` / `gcx api`. Bearer authentication is added for you.
 
 ```text
-obi api <PATH> [-X METHOD] [-d DATA] [-q k=v ...] [-H k:v ...] [-o FORMAT] [--json] [-n]
+obi api <PATH> [-X METHOD] [-d DATA | -F k=v ...] [-q k=v ...] [-H k:v ...] [-o FORMAT] [--json] [-n]
 ```
 
 ## Examples
@@ -15,6 +15,7 @@ obi api /v1/training/sessions -q limit=10 from_offset=0   # GET with query param
 obi api /v1/user -X PATCH -d '{"lang":"fr"}'     # JSON body
 obi api /v1/user -X PATCH -d @patch.json         # body from a file
 printf '%s\n' '{"lang":"fr"}' | obi api /v1/user -X PATCH -d @-
+obi api /v1/third-party/fit/upload -F source=upload file=@ride.fit   # multipart file upload
 obi api /v1/user -o yaml                          # YAML output
 obi api /v1/user -n                               # dry run: print the request, send nothing
 ```
@@ -23,8 +24,9 @@ obi api /v1/user -n                               # dry run: print the request, 
 
 | Flag | Meaning |
 |------|---------|
-| `-X, --method` | HTTP method. Defaults to `GET`, or `POST` when `-d` is given. |
+| `-X, --method` | HTTP method. Defaults to `GET`, or `POST` when `-d` or `-F` is given. |
 | `-d, --data` | Request body. A leading `@` reads a file; `@-` or `-` reads stdin. Parsed as JSON when possible. |
+| `-F, --form` | Multipart form fields as `k=v`; `k=@path` sends that file's bytes. Not combinable with `-d`. |
 | `-q, --query` | Query parameters as `k=v` (space-separate several: `-q a=1 b=2`). Repeated keys become a list. |
 | `-H, --header` | Extra headers as `k:v` (space-separate several). Merged over the bearer header. |
 | `-o, --output` | `pretty` (default), `json`, `raw`, or `yaml`. Pretty output falls back to JSON off-TTY. |

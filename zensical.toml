@@ -14,7 +14,9 @@ nav = [
   { "Authentication" = "auth.md" },
   { "Discovering the API" = "schema.md" },
   { "Making requests" = "api.md" },
+  { "Local AI coach" = "coach.md" },
   { "MCP server" = "mcp.md" },
+  { "Import from COROS" = "coros.md" },
 ]
 
 [project.theme]
