@@ -14,6 +14,7 @@ passthrough rather than per-endpoint commands.
 - `src/obitrain/api/models.py` — **generated** TypedDicts (do not edit; `sh bin/codegen.sh`).
 - `src/obitrain/fit_import.py` — COROS FIT import behind the stdio-only `import_fit` tool: allowlisted, checksum-verified
   download without obi's token, then multipart upload as `source=upload`.
+- `src/obitrain/skills/` — `obi skill` (`list`/`show`/`install`) and `obi init` offline workspace scaffold; bundled templates live under `templates/`.
 - `src/obitrain/mcp/` — `obi mcp`: tools in `server.py` over an SDK-free MCP core (`protocol.py`, msgspec) served on
   stdio (`stdio.py`) or as a bare ASGI app (`asgi.py`, uvicorn from the `mcp` extra).
 - `src/obitrain/{config,creds,output,errors,runner,options}.py` — config resolution, 0600 per-profile
