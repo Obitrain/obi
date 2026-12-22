@@ -16,6 +16,7 @@ nav = [
   { "Making requests" = "api.md" },
   { "Local AI coach" = "coach.md" },
   { "MCP server" = "mcp.md" },
+  { "Import from COROS" = "coros.md" },
 ]
 
 [project.theme]

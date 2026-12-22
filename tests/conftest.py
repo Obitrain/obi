@@ -16,7 +16,15 @@ from obitrain.creds import CredentialStore, profile_path
 
 
 class _StubRaw:
-    """Minimal stand-in for a urllib3 response; satisfies niquests' cookie extraction (which no-ops)."""
+    """Minimal stand-in for a urllib3 response; serves the body to streamed reads, cookie extraction no-ops."""
+
+    def __init__(self, body: bytes = b'') -> None:
+        self._body = body
+
+    async def read(self, amt: int | None = None, decode_content: bool = True) -> bytes:
+        size = len(self._body) if amt is None or amt < 0 else amt
+        chunk, self._body = self._body[:size], self._body[size:]
+        return chunk
 
     def release_conn(self) -> None:
         pass
@@ -45,9 +53,12 @@ class StubAdapter(AsyncBaseAdapter):
         status: int = 200,
         json_body: Any = None,
         text: str | None = None,
+        content: bytes | None = None,
         headers: Mapping[str, str] | None = None,
     ) -> 'StubAdapter':
-        if text is not None:
+        if content is not None:
+            body = content
+        elif text is not None:
             body = text.encode()
         elif json_body is not None:
             body = json.dumps(json_body).encode()
@@ -74,7 +85,7 @@ class StubAdapter(AsyncBaseAdapter):
         resp.url = request.url or ''
         resp.request = request
         resp.headers = CaseInsensitiveDict({'Content-Type': 'application/json', **headers})
-        resp.raw = _StubRaw()  # non-None, no _original_response -> cookie extraction no-ops
+        resp.raw = _StubRaw(body)  # non-None, no _original_response -> cookie extraction no-ops
         resp.reason = ''
         return resp
 

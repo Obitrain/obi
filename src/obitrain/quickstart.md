@@ -167,6 +167,26 @@ round.
 When reading a session back, per-exercise data is under `metrics[]` (with `position` and
 `group_id`); `exercises[]` is the deduplicated catalog list.
 
+## 8. Upload a FIT file
+
+`POST /v1/third-party/fit/upload` takes a multipart form and creates a session from a FIT file;
+`source=upload` is for any device:
+
+```bash
+obi api /v1/third-party/fit/upload -F source=upload 'name=Morning ride' file=@ride.fit --json
+```
+
+`201` returns the new `session_id`. `409` means the user already uploaded this exact file: the body's
+`session_id` names the session holding it, so don't retry. The session fills in once the file is
+parsed, usually within seconds and at most 5 minutes later:
+
+```bash
+obi api /v1/third-party/fit/files -q session_id=<session id> --json
+```
+
+`indexed_at` is set once parsed; `error` says why a file could not be parsed (the raw file is kept).
+To import from COROS, use the MCP server's `import_fit` tool ([Import from COROS](coros.md)).
+
 ## Driving obi from a coding agent
 
 Any agent that can run shell commands can use `obi` directly. Because the binary is self-describing,

@@ -122,3 +122,30 @@ def test_query_validation(stub, logged_in, run_cli, pair, expected_code):
     stub.add('GET', '/v1/x', status=200, json_body={})
     code, _, _ = run_cli('api', '/v1/x', '--base-url', BASE, '-q', pair)
     assert code == expected_code
+
+
+@pytest.mark.parametrize(
+    ('extra', 'expected_code'),
+    [
+        pytest.param(('-F', 'source=upload', 'file=@{fit}'), 0, id='fields-and-file'),
+        pytest.param(('-F', 'file=@{missing}'), 1, id='missing-file'),
+        pytest.param(('-F', 'source'), 1, id='missing-sep'),
+        pytest.param(('-d', '{{}}', '-F', 'source=upload'), 1, id='with-data'),
+    ],
+)
+def test_form_upload(stub, logged_in, run_cli, tmp_path, extra, expected_code):
+    fit = tmp_path / 'ride.fit'
+    fit.write_bytes(b'\x0e\x10binary\xff')
+    stub.add('POST', '/v1/up', status=201, json_body={'ok': 1})
+    args = [a.format(fit=fit, missing=tmp_path / 'nope.fit') for a in extra]
+
+    code, _, _ = run_cli('api', '/v1/up', '--base-url', BASE, *args)
+
+    assert code == expected_code
+    sent = stub.calls('POST', '/v1/up')
+    assert len(sent) == (1 if expected_code == 0 else 0)
+    if sent:
+        body = sent[0].body if isinstance(sent[0].body, bytes) else b''
+        assert sent[0].headers['Content-Type'].startswith('multipart/form-data')
+        assert b'name="source"\r\n\r\nupload' in body
+        assert b'filename="ride.fit"' in body and b'\x0e\x10binary\xff' in body
