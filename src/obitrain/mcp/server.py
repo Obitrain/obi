@@ -9,6 +9,7 @@ from msgspec import Meta, Struct
 from obitrain import __version__, agent
 from obitrain.api.schema import describe_operation, hint_for, search_operations
 from obitrain.client import ObiClient, read_response
+from obitrain.coros import COROS, COROS_GUIDE
 from obitrain.creds import CredentialStore, Credentials
 from obitrain.errors import ObiError
 from obitrain.fit_import import NotAuthenticated, import_fit_urls
@@ -66,7 +67,7 @@ class ImportFitArgs(Struct, kw_only=True):
         Meta(
             min_length=1,
             max_length=MAX_FIT_LINKS,
-            description='COROS FIT download links (https://s3eu.coros.com/fit/v2/…), at most 10.',
+            description=f'{COROS.name} FIT download links ({COROS.link_format}), at most {MAX_FIT_LINKS}.',
         ),
     ]
     names: Annotated[
@@ -169,28 +170,18 @@ def build_server(base_url: str, creds: CredsSource | None = None, store: Credent
 
     if creds is not None:  # stdio only: the file moves through this machine, never through a hosted server
 
-        @server.tool(ImportFitArgs, title='Import COROS FIT files', annotations=_IMPORT)
+        @server.tool(ImportFitArgs, title='Import FIT files', annotations=_IMPORT, guide=COROS_GUIDE)
         async def import_fit(args: ImportFitArgs, headers: Headers) -> str:
-            """Import the user's COROS workouts into Obitrain from FIT links given by the COROS MCP.
+            """Import the user's workouts into Obitrain from FIT download links.
 
-            Downloads each link on this computer (only https://s3eu.coros.com/fit/…, checksum-verified), then
+            Downloads each link on this computer (only from the provider's own storage, checksum-verified), then
             uploads it as a new Obitrain session. Per link: `imported` (session_id), `already_imported`
-            (session_id of the existing copy) or `failed` (reason); never retry an `already_imported`.
-            COROS rules: export only when the user explicitly asks, only the range they named; never poll,
-            schedule or resume later on your own. COROS allows 50 FIT files per user per day and counts a file
-            when it hands out the link. Recipe:
-            1. List the COROS activities for the range (querySportRecords) and the Obitrain sessions for the same
-               dates (api_get /v1/training/sessions with from_date/to_date).
-            2. Skip an activity when an Obitrain session whose source is not `healthconnect` starts within
-               2 minutes of it; one only from Health Connect still gets imported, Obitrain merges the copies.
-            3. Ask COROS for links only for the rest (queryActivityFitFileDownloadUrls, ≤10 per call), then call
-               this tool with those links and a name per link.
-            4. After a minute, check `fit_status`; report imported, already there, failed and what's left for
-               another day. A link is a secret download URL: don't repeat it in your answer.
+            (session_id of the existing copy) or `failed` (reason); never retry an `already_imported`. After a
+            minute, check `fit_status`. A link is a secret download URL: don't repeat it in your answer.
             """
             try:
                 async with api_client(headers) as client:
-                    results = await import_fit_urls(client, args.urls, args.names)
+                    results = await import_fit_urls(client, COROS, args.urls, args.names)
             except NotAuthenticated:
                 raise ToolError('token missing, expired or revoked; run `obi auth login` in a terminal') from None
             except niquests.exceptions.RequestException as exc:

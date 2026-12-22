@@ -12,8 +12,9 @@ passthrough rather than per-endpoint commands.
 - `src/obitrain/api/cmd.py` — generic `obi api <PATH>` (`-X/-d/-F/-q/-H/-o/-n`).
 - `src/obitrain/api/schema.py` — `obi schema` discovery; reads the packaged `src/obitrain/api/openapi.json`.
 - `src/obitrain/api/models.py` — **generated** TypedDicts (do not edit; `sh bin/codegen.sh`).
-- `src/obitrain/fit_import.py` — COROS FIT import behind the stdio-only `import_fit` tool: allowlisted, checksum-verified
-  download without obi's token, then multipart upload as `source=upload`.
+- `src/obitrain/fit_import.py` — FIT import behind the stdio-only `import_fit` tool, for any `FitSource`: allowlisted,
+  checksum-verified download without obi's token, then multipart upload as `source=upload`.
+- `src/obitrain/coros.py` — the COROS `FitSource` (link allowlist, checksum in the file name) and its export rules for agents.
 - `src/obitrain/skills/` — `obi skill` (`list`/`show`/`install`) and `obi init` offline workspace scaffold; bundled templates live under `templates/`.
 - `src/obitrain/mcp/` — `obi mcp`: tools in `server.py` over an SDK-free MCP core (`protocol.py`, msgspec) served on
   stdio (`stdio.py`) or as a bare ASGI app (`asgi.py`, uvicorn from the `mcp` extra).

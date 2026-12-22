@@ -9,18 +9,28 @@ from msgspec import Struct
 from obitrain import client as client_mod
 from obitrain.client import ObiClient, read_response
 
-# Only COROS's EU FIT storage; other regions are added once their host is seen
-COROS_FIT_URL = re.compile(r'^https://s3eu\.coros\.com/fit/v2/\d+/(?P<file>[A-Za-z0-9_.-]+\.fit)$')
-COROS_STORAGE = 'https://s3eu.coros.com'
 UPLOAD_PATH = '/v1/third-party/fit/upload'
 MAX_FIT_BYTES = 100 * 1024 * 1024
 DOWNLOAD_TIMEOUT = (5, 60)  # connect, read
 _CHUNK = 64 * 1024
 
 _MD5 = re.compile(r'^[0-9a-f]{32}$')
-_NAME_MD5_TAIL = re.compile(r'_(?P<tail>[0-9a-f]{10})\.fit$')
 
 ImportStatus = Literal['imported', 'already_imported', 'failed']
+
+
+class FitSource(Struct, frozen=True):
+    """A provider whose FIT links obi may download.
+
+    `link` must match a whole URL and capture the file name as `file`; it is the allowlist, so keep it to the
+    provider's own host. `name_md5_tail` captures as `tail` the end of the md5, for providers that put it in the name.
+    """
+
+    name: str
+    storage: str
+    link: re.Pattern[str]
+    link_format: str
+    name_md5_tail: re.Pattern[str] | None = None
 
 
 class ImportResult(Struct, omit_defaults=True):
@@ -39,47 +49,47 @@ class NotAuthenticated(Exception):
     pass
 
 
-def file_name(url: str) -> str:
-    """File name of an allowlisted COROS link; raises for any other URL."""
-    match = COROS_FIT_URL.match(url)
+def file_name(source: FitSource, url: str) -> str:
+    """File name of a link allowlisted by `source`; raises for any other URL."""
+    match = source.link.fullmatch(url)
     if match is None:
-        raise FitImportError('not a COROS FIT link (https://s3eu.coros.com/fit/v2/…/….fit)')
+        raise FitImportError(f'not a {source.name} FIT link ({source.link_format})')
     return match['file']
 
 
-def check_complete(body: bytes, etag: str | None, name: str) -> None:
-    """Raises unless the bytes match COROS's checksums: the S3 ETag and the md5 tail in the file name."""
+def check_complete(source: FitSource, body: bytes, etag: str | None, name: str) -> None:
+    """Raises unless the bytes match the source's checksums: an md5 ETag and the md5 tail in the file name."""
     md5 = hashlib.md5(body, usedforsecurity=False).hexdigest()
     checks: list[bool] = []
     tag = (etag or '').strip().strip('"').lower()
     if _MD5.match(tag):
         checks.append(tag == md5)
-    if tail := _NAME_MD5_TAIL.search(name):
+    if source.name_md5_tail is not None and (tail := source.name_md5_tail.search(name)):
         checks.append(tail['tail'] == md5[-10:])
     if not checks:
-        raise FitImportError('cannot check the download is complete: no checksum from COROS')
+        raise FitImportError(f'cannot check the download is complete: no checksum from {source.name}')
     if not all(checks):
         raise FitImportError('download incomplete or altered: checksum mismatch, retry later')
 
 
-async def download(session: niquests.AsyncSession, url: str) -> bytes:
-    """Downloads one allowlisted COROS FIT file and checks it is complete and a FIT file."""
-    name = file_name(url)
+async def download(session: niquests.AsyncSession, source: FitSource, url: str) -> bytes:
+    """Downloads one FIT file allowlisted by `source` and checks it is complete and a FIT file."""
+    name = file_name(source, url)
     try:
         resp = await session.get(url, allow_redirects=False, timeout=DOWNLOAD_TIMEOUT, stream=True)
         status = resp.status_code or 0
         if 300 <= status < 400:
-            raise FitImportError('COROS answered with a redirect, which is refused')
+            raise FitImportError(f'{source.name} answered with a redirect, which is refused')
         if status != 200:
-            raise FitImportError(f'COROS answered HTTP {status} (an expired or already used link?)')
+            raise FitImportError(f'{source.name} answered HTTP {status} (an expired or already used link?)')
         length = resp.headers.get('content-length')
         announced = int(length) if length is not None and length.isdigit() else None
         body = await _read_capped(resp, announced)
     except niquests.exceptions.RequestException as exc:
         raise FitImportError(f'download failed ({type(exc).__name__}), retry later') from None
     if announced is not None and announced != len(body):
-        raise FitImportError('download incomplete: size differs from what COROS announced, retry later')
-    check_complete(body, resp.headers.get('etag'), name)
+        raise FitImportError(f'download incomplete: size differs from what {source.name} announced, retry later')
+    check_complete(source, body, resp.headers.get('etag'), name)
     if body[8:12] != b'.FIT':
         raise FitImportError('not a FIT file')
     return body
@@ -103,7 +113,7 @@ async def upload(client: ObiClient, body: bytes, name: str | None) -> tuple[Impo
         'POST',
         UPLOAD_PATH,
         data={'source': 'upload', **({'name': name} if name else {})},
-        files={'file': ('coros.fit', body, 'application/octet-stream')},
+        files={'file': ('workout.fit', body, 'application/octet-stream')},
     )
     status, payload, _ = read_response(resp)
     session_id = payload.get('session_id') if isinstance(payload, dict) else None
@@ -118,16 +128,16 @@ async def upload(client: ObiClient, body: bytes, name: str | None) -> tuple[Impo
 
 
 async def import_fit_urls(
-    client: ObiClient, urls: Sequence[str], names: Sequence[str] | None = None
+    client: ObiClient, source: FitSource, urls: Sequence[str], names: Sequence[str] | None = None
 ) -> list[ImportResult]:
-    """Downloads each COROS link without Obitrain credentials, then uploads it; one result per link, in order."""
+    """Downloads each link of `source` without Obitrain credentials, then uploads it; one result per link, in order."""
     results: list[ImportResult] = []
-    async with client_mod.new_session(COROS_STORAGE) as downloads:
+    async with client_mod.new_session(source.storage) as downloads:
         for index, url in enumerate(urls):
             given = names[index] if names and index < len(names) else None
             label = given or f'link {index + 1}'
             try:
-                body = await download(downloads, url)
+                body = await download(downloads, source, url)
             except FitImportError as exc:
                 results.append(ImportResult(index, label, 'failed', reason=str(exc)))
                 continue

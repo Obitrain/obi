@@ -1,8 +1,10 @@
 import asyncio
 import hashlib
 import json
+import re
 import sys
 from collections.abc import AsyncIterator, Callable, Mapping, Sequence
+from contextlib import nullcontext
 from typing import Any
 
 import msgspec
@@ -11,7 +13,9 @@ import pytest
 from padwan_ai.mcp import McpStdio
 
 from obitrain import __version__
+from obitrain import client as client_mod
 from obitrain.creds import CredentialStore, Credentials
+from obitrain.fit_import import FitImportError, FitSource, download
 from obitrain.mcp.asgi import MAX_BODY
 from obitrain.mcp.protocol import McpServer
 from obitrain.mcp.server import build_http_app, build_server
@@ -536,6 +540,7 @@ async def test_import_fit(stub, download, upload, expected):
         pytest.param(FIT_URL.replace('s3eu.coros.com', 'evil.test'), id='other-host'),
         pytest.param(FIT_URL.replace('https://', 'http://'), id='plain-http'),
         pytest.param(f'{FIT_URL}?x=1', id='query-string'),
+        pytest.param(f'{FIT_URL}\n', id='trailing-newline'),
         pytest.param(FIT_URL.replace('/fit/v2/123/', '/fit/v2/123/../../'), id='path-traversal'),
         pytest.param(FIT_URL.replace(f'456789_{MD5[-10:]}.fit', 'ride.gpx'), id='not-fit-name'),
     ],
@@ -547,6 +552,35 @@ async def test_import_fit_rejects_other_links(stub, url):
     assert results == [{'index': 0, 'name': 'link 1', 'status': 'failed', 'reason': results[0]['reason']}]
     assert 'COROS FIT link' in results[0]['reason'] and url not in json.dumps(results)
     assert stub.requests == []
+
+
+async def test_import_fit_description_carries_the_coros_rules():
+    [reply] = await stdio(build_server(BASE_URL, lambda: Credentials(access_token='tok')), rpc('tools/list'))
+    [tool] = [t for t in reply['result']['tools'] if t['name'] == 'import_fit']
+
+    assert 'already_imported' in tool['description']
+    assert 'export only when the user explicitly asks' in tool['description']
+
+
+@pytest.mark.parametrize(
+    'headers, expectation',
+    [
+        pytest.param({'ETag': f'"{MD5}"'}, nullcontext(), id='etag-checked'),
+        pytest.param({}, pytest.raises(FitImportError, match='no checksum from Acme'), id='nothing-to-check'),
+    ],
+)
+async def test_download_from_a_source_without_name_checksum(stub, headers, expectation):
+    source = FitSource(
+        name='Acme',
+        storage='https://fit.acme.test',
+        link=re.compile(r'https://fit\.acme\.test/(?P<file>\w+\.fit)'),
+        link_format='https://fit.acme.test/….fit',
+    )
+    stub.add('GET', '/ride.fit', content=FIT, headers=headers)
+
+    async with client_mod.new_session(source.storage) as session:
+        with expectation:
+            assert await download(session, source, 'https://fit.acme.test/ride.fit') == FIT
 
 
 async def test_import_fit_keeps_going_after_a_failed_link(stub, monkeypatch):
