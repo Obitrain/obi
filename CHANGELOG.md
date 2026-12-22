@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0 (2026-12-22)
+
+### Feat
+
+- **mcp**: import COROS workouts from FIT links with `import_fit`, and check them with `fit_status`
+- **api**: upload files with `obi api -F`
+- **skills**: add `obi skill` and `obi init` to set up a local AI coach
+
 ## 0.5.0 (2026-12-17)
 
 ### Feat
