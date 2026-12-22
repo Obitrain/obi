@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 (2026-12-22)
+
+### Feat
+
+- **mcp**: OAuth sign-in for the hosted server (`obi mcp --http`), off until `OBI_MCP_AUTH_SERVER` is set
+
 ## 0.6.0 (2026-12-22)
 
 ### Feat
