@@ -75,6 +75,7 @@ class CommentItem(TypedDict):
     id: int
     user_id: str
     username: str
+    display_name: NotRequired[str | None]
     avatar: str | None
     content: str
     created_at: str
@@ -171,6 +172,45 @@ class EquipmentPostResp(TypedDict):
 
 
 
+class EquipmentRetireModel(TypedDict):
+    id: str
+
+
+
+class EquipmentSessionItem(TypedDict):
+    id: str
+    ts_start: str
+    name: str | None
+    sport_id: int | None
+    icon: str
+    distance: float
+
+
+
+class EquipmentSportDefaultItem(TypedDict):
+    sport_id: int
+    equipment_ids: list[str]
+    since: str
+
+
+
+class EquipmentSportDefaultPutModel(TypedDict):
+    sport_id: int
+    equipment_ids: list[str]
+
+
+
+class EquipmentStatsItem(TypedDict):
+    id: str
+    usage: float
+    max_value: float | None
+    max_unit: Literal['m', 's', 'sessions']
+    nb_sessions: int
+    distance: float
+    duration: int
+
+
+
 class ExerciseGroupModel(TypedDict):
     id: NotRequired[str | None]
     nb_reps: NotRequired[int | None]
@@ -256,6 +296,7 @@ class ForgotPwdResp(TypedDict):
 
 class FriendItem(TypedDict):
     username: str
+    display_name: NotRequired[str | None]
     created_at: str
     avatar: NotRequired[str | None]
     status: str
@@ -426,6 +467,7 @@ class LikeStateResp(TypedDict):
 class Liker(TypedDict):
     user_id: str
     username: str
+    display_name: NotRequired[str | None]
     avatar: str | None
 
 
@@ -707,7 +749,37 @@ class PrivatePlacesResp(TypedDict):
 
 
 
+class ProfileSportTotal(TypedDict):
+    sport_id: int
+    icon: str | None
+    name: str
+    nb_sessions: int
+    distance: float
+    duration: int
+    calories: int
+
+
+
+class ProfileSummary(TypedDict):
+    nb_sessions: int
+    distance: float
+    duration: int
+    calories: int
+    by_sport: list[ProfileSportTotal]
+
+
+
 type ProfileType = Literal[0, 1, 2]
+
+
+
+class ProfileWeek(TypedDict):
+    week: str
+    nb_sessions: int
+    distance: float
+    duration: int
+    calories: int
+    by_sport: list[ProfileSportTotal]
 
 
 
@@ -787,6 +859,46 @@ class SearchInfosResp(TypedDict):
 
 
 
+class SearchUserItem(TypedDict):
+    username: str
+    display_name: NotRequired[str | None]
+    avatar: NotRequired[str | None]
+    visibility: ProfileType
+
+
+
+class SessionDay(TypedDict):
+    """
+    Own sessions of one day, for calendar dots.
+    """
+    date: str
+    count: int
+    sport_ids: list[int]
+
+
+
+class SessionEquipmentItem(TypedDict):
+    id: str
+    name: str
+    brand: str | None
+    category: Literal['running_shoes', 'trail_shoes', 'bike', 'home_trainer', 'swimsuit', 'stroller', 'other']
+    retired_at: str | None
+
+
+
+class SessionEquipmentsPutModel(TypedDict):
+    session_id: str
+    equipment_ids: list[str]
+
+
+
+class SessionEquipmentsResp(TypedDict):
+    session_id: str
+    source: Literal['default', 'user'] | None
+    equipments: list[SessionEquipmentItem]
+
+
+
 class SessionGeo(TypedDict):
     boundaries: GeoBoundaries
     geojson: dict[str, Any]
@@ -796,6 +908,7 @@ class SessionGeo(TypedDict):
 class SessionLiker(TypedDict):
     user_id: str
     username: str
+    display_name: NotRequired[str | None]
     avatar: str | None
     liked_at: str
     is_new: bool
@@ -1032,7 +1145,10 @@ class TokenCreatedResp(TypedDict):
 
 class TokenResp(TypedDict):
     id: int
+    kind: NotRequired[Literal['api_token', 'oauth']]
     description: str | None
+    scope: NotRequired[str | None]
+    last_used_at: NotRequired[str | None]
     expires_at: str | None
     created_at: str
 
@@ -1093,6 +1209,22 @@ class UserMetaPatch(TypedDict, closed=True):
 class UserPatchResp(TypedDict):
     status: str
     fields: NotRequired[dict[str, Any] | None]
+
+
+
+class UserProfileResp(TypedDict):
+    username: str
+    display_name: str | None
+    avatar: str | None
+    country: str | None
+    visibility: ProfileType
+    friendship: Literal['self', 'none', 'pending_outgoing', 'pending_incoming', 'accepted']
+    locked: bool
+    bio: str | None
+    nb_friends: int | None
+    sports: list[ProfileSportTotal] | None
+    summary_30d: ProfileSummary | None
+    weekly: list[ProfileWeek] | None
 
 
 
@@ -1160,6 +1292,7 @@ class ApiRoutersGroupsGroupsGroupItem(TypedDict):
 
 class ApiRoutersGroupsGroupsUserItem(TypedDict):
     username: str
+    display_name: NotRequired[str | None]
     is_admin: bool
     avatar: NotRequired[str | None]
 
@@ -1167,6 +1300,7 @@ class ApiRoutersGroupsGroupsUserItem(TypedDict):
 
 class ApiRoutersSearchUsersUserItem(TypedDict):
     username: str
+    display_name: NotRequired[str | None]
     avatar: NotRequired[str | None]
 
 
@@ -1240,6 +1374,7 @@ class ActivityItem(TypedDict):
     sport_name: str | None
     can_edit: bool
     username: str
+    display_name: NotRequired[str | None]
     avatar: str | None
     map: str | None
     nb_likes: int
@@ -1262,6 +1397,18 @@ class CountriesResp(TypedDict):
 
 
 
+class EquipmentDetailStats(TypedDict):
+    id: str
+    usage: float
+    max_value: float | None
+    max_unit: Literal['m', 's', 'sessions']
+    nb_sessions: int
+    distance: float
+    duration: int
+    recent_sessions: list[EquipmentSessionItem]
+
+
+
 class EquipmentItem(TypedDict):
     id: str
     name: str
@@ -1270,19 +1417,38 @@ class EquipmentItem(TypedDict):
     username: str
     can_edit: bool
     source: Literal['user', 'friend']
+    brand: str | None
+    category: Literal['running_shoes', 'trail_shoes', 'bike', 'home_trainer', 'swimsuit', 'stroller', 'other']
+    purchase_date: str | None
+    max_unit: Literal['m', 's', 'sessions']
+    initial_value: float
+    max_value: float | None
+    retired_at: str | None
 
 
 
 class EquipmentPatchModel(TypedDict):
     visibility: NotRequired[VisibilityType | None]
+    brand: NotRequired[str | None]
+    purchase_date: NotRequired[str | None]
+    max_value: NotRequired[float | None]
     id: str
     name: NotRequired[str | None]
+    category: NotRequired[Literal['running_shoes', 'trail_shoes', 'bike', 'home_trainer', 'swimsuit', 'stroller', 'other'] | None]
+    max_unit: NotRequired[Literal['m', 's', 'sessions'] | None]
+    initial_value: NotRequired[float | None]
 
 
 
 class EquipmentPostModel(TypedDict):
     visibility: NotRequired[VisibilityType | None]
+    brand: NotRequired[str | None]
+    purchase_date: NotRequired[str | None]
+    max_value: NotRequired[float | None]
     name: str
+    category: NotRequired[Literal['running_shoes', 'trail_shoes', 'bike', 'home_trainer', 'swimsuit', 'stroller', 'other']]
+    max_unit: NotRequired[Literal['m', 's', 'sessions']]
+    initial_value: NotRequired[float]
 
 
 
@@ -1797,6 +1963,8 @@ class UserData(TypedDict):
     objective: NotRequired[Objective | None]
     map_style: NotRequired[Literal['scarlet', 'alpine', 'gradient', 'night'] | None]
     map_colour: NotRequired[Literal['plain', 'heart_rate', 'speed', 'elevation'] | None]
+    display_name: NotRequired[str | None]
+    bio: NotRequired[str | None]
     meta: NotRequired[UserMetaPatch | None]
 
 
@@ -1804,6 +1972,8 @@ class UserData(TypedDict):
 class UserResp(TypedDict):
     email: str
     username: str
+    display_name: NotRequired[str | None]
+    bio: NotRequired[str | None]
     country: NotRequired[str | None]
     visibility: ProfileType
     distance_system: DistanceSystem
