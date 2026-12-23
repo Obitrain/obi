@@ -3,7 +3,7 @@
   "info": {
     "title": "Obitrain API",
     "description": "API Endpoint for Obitrain",
-    "version": "1.185.0"
+    "version": "1.194.0"
   },
   "paths": {
     "/v1/user/login": {
@@ -694,9 +694,9 @@
         "tags": [
           "Auth endpoint v2"
         ],
-        "summary": "List all active API tokens for the current user. Token values are not returned.",
-        "description": "List all active API tokens for the current user. Token values are not returned.",
-        "operationId": "List_all_active_API_tokens_for_the_current_user__Token_values_are_not_returned__v2_user_tokens_get",
+        "summary": "List the current user's active API tokens and OAuth grants. Token values are not returned.",
+        "description": "List the current user's active API tokens and OAuth grants. Token values are not returned.",
+        "operationId": "List_the_current_user_s_active_API_tokens_and_OAuth_grants__Token_values_are_not_returned__v2_user_tokens_get",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1520,6 +1520,81 @@
                     "$ref": "#/components/schemas/SourcePriorityItem"
                   },
                   "title": "Response Replace The User S Overrides Wholesale       Resets To The Defaults  And Return The Effective Priorities  V1 User Source Priorities Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/users/{username}/profile": {
+      "get": {
+        "tags": [
+          "User endpoint"
+        ],
+        "summary": "Public profile of a user, as the caller may see it",
+        "description": "Public profile of a user, as the caller may see it\nA locked profile (private, or friends-only to a non-friend) returns the identity fields only.\nCounts and totals only cover the done sessions the caller may see.",
+        "operationId": "Public_profile_of_a_user__as_the_caller_may_see_it_v1_users__username__profile_get",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Username"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lang"
+            }
+          },
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfileResp"
                 }
               }
             }
@@ -3462,6 +3537,182 @@
         }
       }
     },
+    "/v1/training/session/equipments": {
+      "get": {
+        "tags": [
+          "Session endpoint"
+        ],
+        "summary": "Get a session equipments",
+        "description": "Get a session equipments\n\nChosen by the user, or saved from the sport default active at the session start once its sport was known.",
+        "operationId": "Get_a_session_equipments_v1_training_session_equipments_get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionEquipmentsResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Session endpoint"
+        ],
+        "summary": "Set a session equipments",
+        "description": "Set a session equipments\n\nOverrides its sport default, which is left unchanged.",
+        "operationId": "Set_a_session_equipments_v1_training_session_equipments_put",
+        "parameters": [
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionEquipmentsPutModel"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionEquipmentsResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Session endpoint"
+        ],
+        "summary": "Reset a session equipments",
+        "description": "Reset a session equipments\n\nDrops the session's equipment and applies its sport default again.",
+        "operationId": "Reset_a_session_equipments_v1_training_session_equipments_delete",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          },
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionEquipmentsResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/training/session/laps": {
       "get": {
         "tags": [
@@ -4074,6 +4325,84 @@
                     "$ref": "#/components/schemas/SessionItem"
                   },
                   "title": "Response Get The Sessions Of A User V1 Training Sessions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/training/sessions/days": {
+      "get": {
+        "tags": [
+          "Session endpoint"
+        ],
+        "summary": "Get the days with sessions of a user",
+        "description": "Get the days with sessions of a user",
+        "operationId": "Get_the_days_with_sessions_of_a_user_v1_training_sessions_days_get",
+        "parameters": [
+          {
+            "name": "from_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Inclusive start date",
+              "title": "From Date"
+            },
+            "description": "Inclusive start date"
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Inclusive end date; the range covers at most 366 days",
+              "title": "To Date"
+            },
+            "description": "Inclusive end date; the range covers at most 366 days"
+          },
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SessionDay"
+                  },
+                  "title": "Response Get The Days With Sessions Of A User V1 Training Sessions Days Get"
                 }
               }
             }
@@ -5152,6 +5481,314 @@
         }
       }
     },
+    "/v1/training/equipment/defaults": {
+      "get": {
+        "tags": [
+          "Equipments endpoint"
+        ],
+        "summary": "Get the default equipment per sport",
+        "description": "Get the default equipment per sport",
+        "operationId": "Get_the_default_equipment_per_sport_v1_training_equipment_defaults_get",
+        "parameters": [
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EquipmentSportDefaultItem"
+                  },
+                  "title": "Response Get The Default Equipment Per Sport V1 Training Equipment Defaults Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Equipments endpoint"
+        ],
+        "summary": "Set the default equipment of a sport",
+        "description": "Set the default equipment of a sport\n\nReplaces the sport's defaults; an empty list removes them. They are all saved on sessions of that sport starting\nfrom now on, once their sport is known (within minutes of import); past sessions keep their equipment.",
+        "operationId": "Set_the_default_equipment_of_a_sport_v1_training_equipment_defaults_put",
+        "parameters": [
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EquipmentSportDefaultPutModel"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EquipmentSportDefaultItem"
+                  },
+                  "title": "Response Set The Default Equipment Of A Sport V1 Training Equipment Defaults Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/training/equipment/retire": {
+      "post": {
+        "tags": [
+          "Equipments endpoint"
+        ],
+        "summary": "Retire an equipment",
+        "description": "Retire an equipment\n\nIt keeps its session history and stops being a sport default.",
+        "operationId": "Retire_an_equipment_v1_training_equipment_retire_post",
+        "parameters": [
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EquipmentRetireModel"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Equipments endpoint"
+        ],
+        "summary": "Put an equipment back in service",
+        "description": "Put an equipment back in service\n\nIts former sport defaults are not restored.",
+        "operationId": "Put_an_equipment_back_in_service_v1_training_equipment_retire_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          },
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/training/equipment/stats": {
+      "get": {
+        "tags": [
+          "Equipments endpoint"
+        ],
+        "summary": "Get an equipment stats",
+        "description": "Get an equipment stats\n\nUsage, session count, totals and most recent sessions.",
+        "operationId": "Get_an_equipment_stats_v1_training_equipment_stats_get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "exclusiveMinimum": 0,
+              "description": "Number of recent sessions",
+              "default": 10,
+              "title": "Limit"
+            },
+            "description": "Number of recent sessions"
+          },
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipmentDetailStats"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/training/equipments": {
       "get": {
         "tags": [
@@ -5252,6 +5889,60 @@
                     "$ref": "#/components/schemas/EquipmentItem"
                   },
                   "title": "Response Loads User Equipments V1 Training Equipments Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/training/equipments/stats": {
+      "get": {
+        "tags": [
+          "Equipments endpoint"
+        ],
+        "summary": "Get the equipments stats",
+        "description": "Get the equipments stats\n\nUsage (in each equipment's unit), session count and totals of the user's equipment (in service first).",
+        "operationId": "Get_the_equipments_stats_v1_training_equipments_stats_get",
+        "parameters": [
+          {
+            "name": "obitrain",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Obitrain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EquipmentStatsItem"
+                  },
+                  "title": "Response Get The Equipments Stats V1 Training Equipments Stats Get"
                 }
               }
             }
@@ -5625,11 +6316,11 @@
                 "mine"
               ],
               "type": "string",
-              "description": "`following`: friends' and training-group sessions; `all`: those plus anyone's public sessions; `mine`: the caller's own sessions",
+              "description": "`following`: friends' and training-group sessions; `all`: those plus anyone's public sessions, leaving out owners whose profile is locked to the caller; `mine`: the caller's own sessions",
               "default": "following",
               "title": "Feed"
             },
-            "description": "`following`: friends' and training-group sessions; `all`: those plus anyone's public sessions; `mine`: the caller's own sessions"
+            "description": "`following`: friends' and training-group sessions; `all`: those plus anyone's public sessions, leaving out owners whose profile is locked to the caller; `mine`: the caller's own sessions"
           },
           {
             "name": "sport_id",
@@ -5747,6 +6438,24 @@
             "description": "Maximum distance (meters)"
           },
           {
+            "name": "username",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this user's sessions the caller may see; needs `feed=all`, 403 on a locked profile",
+              "title": "Username"
+            },
+            "description": "Only this user's sessions the caller may see; needs `feed=all`, 403 on a locked profile"
+          },
+          {
             "name": "obitrain",
             "in": "cookie",
             "required": false,
@@ -5823,11 +6532,11 @@
                 "mine"
               ],
               "type": "string",
-              "description": "`following`: friends' and training-group sessions; `all`: those plus anyone's public sessions; `mine`: the caller's own sessions",
+              "description": "`following`: friends' and training-group sessions; `all`: those plus anyone's public sessions, leaving out owners whose profile is locked to the caller; `mine`: the caller's own sessions",
               "default": "following",
               "title": "Feed"
             },
-            "description": "`following`: friends' and training-group sessions; `all`: those plus anyone's public sessions; `mine`: the caller's own sessions"
+            "description": "`following`: friends' and training-group sessions; `all`: those plus anyone's public sessions, leaving out owners whose profile is locked to the caller; `mine`: the caller's own sessions"
           },
           {
             "name": "obitrain",
@@ -7912,9 +8621,9 @@
         "tags": [
           "Data search endpoint"
         ],
-        "summary": "Search users",
-        "description": "Search users",
-        "operationId": "Search_users_v1_search_users_get",
+        "summary": "Search users: open profiles and the caller's friends by username prefix, any profile by exact username",
+        "description": "Search users: open profiles and the caller's friends by username prefix, any profile by exact username",
+        "operationId": "Search_users__open_profiles_and_the_caller_s_friends_by_username_prefix__any_profile_by_exact_username_v1_search_users_get",
         "parameters": [
           {
             "name": "text",
@@ -7960,9 +8669,9 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/api__routers__search__users__UserItem"
+                    "$ref": "#/components/schemas/SearchUserItem"
                   },
-                  "title": "Response Search Users V1 Search Users Get"
+                  "title": "Response Search Users  Open Profiles And The Caller S Friends By Username Prefix  Any Profile By Exact Username V1 Search Users Get"
                 }
               }
             }
@@ -9532,7 +10241,9 @@
           "notes": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "contentMediaType": "text/markdown",
+                "description": "CommonMark written by the user: render it or show it as plain text, never as raw HTML"
               },
               {
                 "type": "null"
@@ -9751,6 +10462,17 @@
           "username": {
             "type": "string",
             "title": "Username"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
           },
           "avatar": {
             "anyOf": [
@@ -9972,7 +10694,9 @@
           "description": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "contentMediaType": "text/markdown",
+                "description": "CommonMark written by the user: render it or show it as plain text, never as raw HTML"
               },
               {
                 "type": "null"
@@ -10179,6 +10903,17 @@
             "type": "string",
             "title": "Username"
           },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
           "avatar": {
             "anyOf": [
               {
@@ -10192,7 +10927,9 @@
           },
           "content": {
             "type": "string",
-            "title": "Content"
+            "contentMediaType": "text/markdown",
+            "title": "Content",
+            "description": "CommonMark written by the user: render it or show it as plain text, never as raw HTML"
           },
           "created_at": {
             "type": "string",
@@ -10217,7 +10954,9 @@
             "type": "string",
             "maxLength": 1000,
             "minLength": 1,
-            "title": "Content"
+            "contentMediaType": "text/markdown",
+            "title": "Content",
+            "description": "CommonMark written by the user: render it or show it as plain text, never as raw HTML"
           }
         },
         "type": "object",
@@ -10561,6 +11300,73 @@
           "imperial"
         ]
       },
+      "EquipmentDetailStats": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "usage": {
+            "type": "number",
+            "title": "Usage",
+            "description": "initial_value + done sessions using the equipment, in max_unit"
+          },
+          "max_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Value"
+          },
+          "max_unit": {
+            "type": "string",
+            "enum": [
+              "m",
+              "s",
+              "sessions"
+            ],
+            "title": "Max Unit"
+          },
+          "nb_sessions": {
+            "type": "integer",
+            "title": "Nb Sessions"
+          },
+          "distance": {
+            "type": "number",
+            "title": "Distance",
+            "description": "Meters covered by those sessions"
+          },
+          "duration": {
+            "type": "integer",
+            "title": "Duration",
+            "description": "Seconds spent in those sessions"
+          },
+          "recent_sessions": {
+            "items": {
+              "$ref": "#/components/schemas/EquipmentSessionItem"
+            },
+            "type": "array",
+            "title": "Recent Sessions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "usage",
+          "max_value",
+          "max_unit",
+          "nb_sessions",
+          "distance",
+          "duration",
+          "recent_sessions"
+        ],
+        "title": "EquipmentDetailStats"
+      },
       "EquipmentItem": {
         "properties": {
           "id": {
@@ -10607,6 +11413,81 @@
               "friend"
             ],
             "title": "Source"
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "running_shoes",
+              "trail_shoes",
+              "bike",
+              "home_trainer",
+              "swimsuit",
+              "stroller",
+              "other"
+            ],
+            "title": "Category"
+          },
+          "purchase_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Date"
+          },
+          "max_unit": {
+            "type": "string",
+            "enum": [
+              "m",
+              "s",
+              "sessions"
+            ],
+            "title": "Max Unit",
+            "description": "Unit of initial_value, max_value and usage: meters, seconds, sessions"
+          },
+          "initial_value": {
+            "type": "number",
+            "title": "Initial Value",
+            "description": "Usage before the equipment was added, in max_unit"
+          },
+          "max_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Value",
+            "description": "Optional personal reminder in max_unit (not a wear estimate)"
+          },
+          "retired_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retired At"
           }
         },
         "type": "object",
@@ -10617,7 +11498,14 @@
           "medias",
           "username",
           "can_edit",
-          "source"
+          "source",
+          "brand",
+          "category",
+          "purchase_date",
+          "max_unit",
+          "initial_value",
+          "max_value",
+          "retired_at"
         ],
         "title": "EquipmentItem"
       },
@@ -10632,6 +11520,44 @@
                 "type": "null"
               }
             ]
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand"
+          },
+          "purchase_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Date"
+          },
+          "max_value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Value",
+            "description": "Optional personal reminder, in max_unit"
           },
           "id": {
             "type": "string",
@@ -10649,6 +11575,54 @@
               }
             ],
             "title": "Name"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "running_shoes",
+                  "trail_shoes",
+                  "bike",
+                  "home_trainer",
+                  "swimsuit",
+                  "stroller",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "max_unit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "m",
+                  "s",
+                  "sessions"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Unit"
+          },
+          "initial_value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Initial Value"
           }
         },
         "type": "object",
@@ -10669,10 +11643,79 @@
               }
             ]
           },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand"
+          },
+          "purchase_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Date"
+          },
+          "max_value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Value",
+            "description": "Optional personal reminder, in max_unit"
+          },
           "name": {
             "type": "string",
             "minLength": 1,
             "title": "Name"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "running_shoes",
+              "trail_shoes",
+              "bike",
+              "home_trainer",
+              "swimsuit",
+              "stroller",
+              "other"
+            ],
+            "title": "Category",
+            "default": "other"
+          },
+          "max_unit": {
+            "type": "string",
+            "enum": [
+              "m",
+              "s",
+              "sessions"
+            ],
+            "title": "Max Unit",
+            "default": "m"
+          },
+          "initial_value": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Initial Value",
+            "description": "Usage before the equipment was added, in max_unit",
+            "default": 0
           }
         },
         "type": "object",
@@ -10694,6 +11737,187 @@
           "id"
         ],
         "title": "EquipmentPostResp"
+      },
+      "EquipmentRetireModel": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "EquipmentRetireModel"
+      },
+      "EquipmentSessionItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "ts_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ts Start",
+            "description": "Local time"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "sport_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sport Id"
+          },
+          "icon": {
+            "type": "string",
+            "title": "Icon"
+          },
+          "distance": {
+            "type": "number",
+            "title": "Distance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "ts_start",
+          "name",
+          "sport_id",
+          "icon",
+          "distance"
+        ],
+        "title": "EquipmentSessionItem"
+      },
+      "EquipmentSportDefaultItem": {
+        "properties": {
+          "sport_id": {
+            "type": "integer",
+            "title": "Sport Id"
+          },
+          "equipment_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Equipment Ids"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since",
+            "description": "Applies to sessions starting from then"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sport_id",
+          "equipment_ids",
+          "since"
+        ],
+        "title": "EquipmentSportDefaultItem"
+      },
+      "EquipmentSportDefaultPutModel": {
+        "properties": {
+          "sport_id": {
+            "type": "integer",
+            "title": "Sport Id"
+          },
+          "equipment_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Equipment Ids",
+            "description": "Replaces the sport's defaults; [] = none"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sport_id",
+          "equipment_ids"
+        ],
+        "title": "EquipmentSportDefaultPutModel"
+      },
+      "EquipmentStatsItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "usage": {
+            "type": "number",
+            "title": "Usage",
+            "description": "initial_value + done sessions using the equipment, in max_unit"
+          },
+          "max_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Value"
+          },
+          "max_unit": {
+            "type": "string",
+            "enum": [
+              "m",
+              "s",
+              "sessions"
+            ],
+            "title": "Max Unit"
+          },
+          "nb_sessions": {
+            "type": "integer",
+            "title": "Nb Sessions"
+          },
+          "distance": {
+            "type": "number",
+            "title": "Distance",
+            "description": "Meters covered by those sessions"
+          },
+          "duration": {
+            "type": "integer",
+            "title": "Duration",
+            "description": "Seconds spent in those sessions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "usage",
+          "max_value",
+          "max_unit",
+          "nb_sessions",
+          "distance",
+          "duration"
+        ],
+        "title": "EquipmentStatsItem"
       },
       "ExerciseGroupModel": {
         "properties": {
@@ -10748,7 +11972,9 @@
           "description": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "contentMediaType": "text/markdown",
+                "description": "CommonMark written by the user: render it or show it as plain text, never as raw HTML"
               },
               {
                 "type": "null"
@@ -10822,7 +12048,9 @@
           "description": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "contentMediaType": "text/markdown",
+                "description": "CommonMark written by the user: render it or show it as plain text, never as raw HTML"
               },
               {
                 "type": "null"
@@ -10961,7 +12189,9 @@
           "description": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "contentMediaType": "text/markdown",
+                "description": "CommonMark written by the user: render it or show it as plain text, never as raw HTML"
               },
               {
                 "type": "null"
@@ -11415,6 +12645,17 @@
           "username": {
             "type": "string",
             "title": "Username"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
           },
           "created_at": {
             "type": "string",
@@ -11870,7 +13111,9 @@
           "notes": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "contentMediaType": "text/markdown",
+                "description": "CommonMark written by the user: render it or show it as plain text, never as raw HTML"
               },
               {
                 "type": "null"
@@ -12872,6 +14115,17 @@
           "username": {
             "type": "string",
             "title": "Username"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
           },
           "avatar": {
             "anyOf": [
@@ -14300,7 +15554,9 @@
           "comment": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "contentMediaType": "text/markdown",
+                "description": "CommonMark written by the user: render it or show it as plain text, never as raw HTML"
               },
               {
                 "type": "null"
@@ -14537,7 +15793,9 @@
           "notes": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "contentMediaType": "text/markdown",
+                "description": "CommonMark written by the user: render it or show it as plain text, never as raw HTML"
               },
               {
                 "type": "null"
@@ -15366,6 +16624,96 @@
         ],
         "title": "PrivatePlacesResp"
       },
+      "ProfileSportTotal": {
+        "properties": {
+          "sport_id": {
+            "type": "integer",
+            "title": "Sport Id"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "nb_sessions": {
+            "type": "integer",
+            "title": "Nb Sessions"
+          },
+          "distance": {
+            "type": "number",
+            "title": "Distance",
+            "description": "Meters"
+          },
+          "duration": {
+            "type": "integer",
+            "title": "Duration",
+            "description": "Seconds"
+          },
+          "calories": {
+            "type": "integer",
+            "title": "Calories"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sport_id",
+          "icon",
+          "name",
+          "nb_sessions",
+          "distance",
+          "duration",
+          "calories"
+        ],
+        "title": "ProfileSportTotal"
+      },
+      "ProfileSummary": {
+        "properties": {
+          "nb_sessions": {
+            "type": "integer",
+            "title": "Nb Sessions"
+          },
+          "distance": {
+            "type": "number",
+            "title": "Distance",
+            "description": "Meters"
+          },
+          "duration": {
+            "type": "integer",
+            "title": "Duration",
+            "description": "Seconds"
+          },
+          "calories": {
+            "type": "integer",
+            "title": "Calories"
+          },
+          "by_sport": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileSportTotal"
+            },
+            "type": "array",
+            "title": "By Sport"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nb_sessions",
+          "distance",
+          "duration",
+          "calories",
+          "by_sport"
+        ],
+        "title": "ProfileSummary"
+      },
       "ProfileType": {
         "type": "integer",
         "enum": [
@@ -15379,6 +16727,51 @@
           "public",
           "friends"
         ]
+      },
+      "ProfileWeek": {
+        "properties": {
+          "week": {
+            "type": "string",
+            "format": "date",
+            "title": "Week",
+            "description": "Monday of the week (UTC)"
+          },
+          "nb_sessions": {
+            "type": "integer",
+            "title": "Nb Sessions"
+          },
+          "distance": {
+            "type": "number",
+            "title": "Distance",
+            "description": "Meters"
+          },
+          "duration": {
+            "type": "integer",
+            "title": "Duration",
+            "description": "Seconds"
+          },
+          "calories": {
+            "type": "integer",
+            "title": "Calories"
+          },
+          "by_sport": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileSportTotal"
+            },
+            "type": "array",
+            "title": "By Sport"
+          }
+        },
+        "type": "object",
+        "required": [
+          "week",
+          "nb_sessions",
+          "distance",
+          "duration",
+          "calories",
+          "by_sport"
+        ],
+        "title": "ProfileWeek"
       },
       "PublicShareResp": {
         "properties": {
@@ -15576,7 +16969,9 @@
           "notes": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "contentMediaType": "text/markdown",
+                "description": "CommonMark written by the user: render it or show it as plain text, never as raw HTML"
               },
               {
                 "type": "null"
@@ -15961,7 +17356,9 @@
           "description": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "contentMediaType": "text/markdown",
+                "description": "CommonMark written by the user: render it or show it as plain text, never as raw HTML"
               },
               {
                 "type": "null"
@@ -16138,7 +17535,9 @@
           "notes": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "contentMediaType": "text/markdown",
+                "description": "CommonMark written by the user: render it or show it as plain text, never as raw HTML"
               },
               {
                 "type": "null"
@@ -16476,6 +17875,199 @@
         ],
         "title": "SearchTemplatesResp"
       },
+      "SearchUserItem": {
+        "properties": {
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "avatar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/ProfileType",
+            "description": "The profile's visibility, so a locked one can show as such"
+          }
+        },
+        "type": "object",
+        "required": [
+          "username",
+          "visibility"
+        ],
+        "title": "SearchUserItem"
+      },
+      "SessionDay": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date",
+            "description": "Local start day of the sessions, the day `GET /sessions` filters on"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "description": "Number of sessions starting that local day"
+          },
+          "sport_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Sport Ids",
+            "description": "Distinct sports of those sessions, ascending"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "count",
+          "sport_ids"
+        ],
+        "title": "SessionDay",
+        "description": "Own sessions of one day, for calendar dots."
+      },
+      "SessionEquipmentItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "running_shoes",
+              "trail_shoes",
+              "bike",
+              "home_trainer",
+              "swimsuit",
+              "stroller",
+              "other"
+            ],
+            "title": "Category"
+          },
+          "retired_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retired At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "brand",
+          "category",
+          "retired_at"
+        ],
+        "title": "SessionEquipmentItem"
+      },
+      "SessionEquipmentsPutModel": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Session Id"
+          },
+          "equipment_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Equipment Ids",
+            "description": "Replaces the session's equipment; [] = none"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id",
+          "equipment_ids"
+        ],
+        "title": "SessionEquipmentsPutModel"
+      },
+      "SessionEquipmentsResp": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Session Id"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "default",
+                  "user"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "`default`: saved from the sport default; `user`: chosen by the user; null: not settled yet"
+          },
+          "equipments": {
+            "items": {
+              "$ref": "#/components/schemas/SessionEquipmentItem"
+            },
+            "type": "array",
+            "title": "Equipments"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id",
+          "source",
+          "equipments"
+        ],
+        "title": "SessionEquipmentsResp"
+      },
       "SessionExerciseModel": {
         "properties": {
           "exercise_id": {
@@ -16686,7 +18278,9 @@
           "notes": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "contentMediaType": "text/markdown",
+                "description": "CommonMark written by the user: render it or show it as plain text, never as raw HTML"
               },
               {
                 "type": "null"
@@ -17107,6 +18701,17 @@
             "type": "string",
             "title": "Username"
           },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
           "avatar": {
             "anyOf": [
               {
@@ -17166,7 +18771,9 @@
           "notes": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "contentMediaType": "text/markdown",
+                "description": "CommonMark written by the user: render it or show it as plain text, never as raw HTML"
               },
               {
                 "type": "null"
@@ -17497,7 +19104,9 @@
           "notes": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "contentMediaType": "text/markdown",
+                "description": "CommonMark written by the user: render it or show it as plain text, never as raw HTML"
               },
               {
                 "type": "null"
@@ -19227,6 +20836,15 @@
             "type": "integer",
             "title": "Id"
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "api_token",
+              "oauth"
+            ],
+            "title": "Kind",
+            "default": "api_token"
+          },
           "description": {
             "anyOf": [
               {
@@ -19237,6 +20855,29 @@
               }
             ],
             "title": "Description"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
           },
           "expires_at": {
             "anyOf": [
@@ -19712,6 +21353,30 @@
             ],
             "title": "Map Colour"
           },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "bio": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bio"
+          },
           "meta": {
             "anyOf": [
               {
@@ -19801,6 +21466,149 @@
         ],
         "title": "UserPatchResp"
       },
+      "UserProfileResp": {
+        "properties": {
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "avatar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country",
+            "description": "Null when locked"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/ProfileType",
+            "description": "The profile's own visibility setting"
+          },
+          "friendship": {
+            "type": "string",
+            "enum": [
+              "self",
+              "none",
+              "pending_outgoing",
+              "pending_incoming",
+              "accepted"
+            ],
+            "title": "Friendship"
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "description": "The viewer only gets the identity fields; the others are null"
+          },
+          "bio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bio",
+            "description": "Null when locked"
+          },
+          "nb_friends": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nb Friends",
+            "description": "Null when locked"
+          },
+          "sports": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ProfileSportTotal"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sports",
+            "description": "Sports of the last 12 weeks, most sessions first; null when locked"
+          },
+          "summary_30d": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfileSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Last 30 days; null when locked"
+          },
+          "weekly": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ProfileWeek"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekly",
+            "description": "Last 12 weeks, oldest first, empty weeks included; null when locked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "username",
+          "display_name",
+          "avatar",
+          "country",
+          "visibility",
+          "friendship",
+          "locked",
+          "bio",
+          "nb_friends",
+          "sports",
+          "summary_30d",
+          "weekly"
+        ],
+        "title": "UserProfileResp"
+      },
       "UserResp": {
         "properties": {
           "email": {
@@ -19810,6 +21618,28 @@
           "username": {
             "type": "string",
             "title": "Username"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "bio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bio"
           },
           "country": {
             "anyOf": [
@@ -20187,6 +22017,17 @@
             "type": "string",
             "title": "Username"
           },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
           "is_admin": {
             "type": "boolean",
             "title": "Is Admin"
@@ -20215,6 +22056,17 @@
           "username": {
             "type": "string",
             "title": "Username"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
           },
           "avatar": {
             "anyOf": [
@@ -20248,7 +22100,9 @@
           "description": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "contentMediaType": "text/markdown",
+                "description": "CommonMark written by the user: render it or show it as plain text, never as raw HTML"
               },
               {
                 "type": "null"
@@ -20437,7 +22291,9 @@
           "description": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "contentMediaType": "text/markdown",
+                "description": "CommonMark written by the user: render it or show it as plain text, never as raw HTML"
               },
               {
                 "type": "null"
