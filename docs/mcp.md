@@ -14,48 +14,68 @@ use the Obitrain API as tools: read your sessions and stats, look up endpoints, 
 | `fit_status` | Local server only: whether imported FIT files were parsed into their sessions |
 | `login` | Local server only: returns a link and code to link your account, then saves the token (no `obi auth login` needed) |
 
-Every call runs as you, with your token: the server only sees what your account can see. Calls carry
+Every call runs as you: the server only sees what your account can see. Calls carry
 `User-Agent: obi/<version> (mcp; agent=<client>)`, so the app can say which agent changed your sessions.
-
-## Get a token
-
-```bash
-uv tool install obitrain
-obi auth login        # approve the code in the app: Account → Link a device
-obi auth token        # prints the token, for the hosted server below
-```
 
 ## Hosted server (no install)
 
-Obitrain runs a public instance at `https://mcp.obitrain.com/mcp`. It forwards your token to the API on
-each request and stores nothing.
+Obitrain runs a public instance at `https://mcp.obitrain.com/mcp`. You sign in to Obitrain in your browser, so
+there is no token to copy.
 
 === "Claude Code"
 
     ```bash
-    claude mcp add --transport http obitrain https://mcp.obitrain.com/mcp \
-      --header "Authorization: Bearer $(obi auth token)"
+    claude mcp add --transport http obitrain https://mcp.obitrain.com/mcp
+    claude mcp login obitrain   # opens the sign-in page
     ```
+
+=== "Claude"
+
+    1. Open [Connectors](https://claude.ai/customize/connectors), then **+ Add** → **Add custom connector**.
+    2. Enter `https://mcp.obitrain.com/mcp`, select **Continue**, keep **OAuth** as the sign-in method, then
+       select **Add**.
+    3. Select **Connect** to open the sign-in page.
+
+    On a Team or Enterprise plan, an owner adds the connector in the
+    [organization settings](https://claude.ai/admin-settings/connectors), then each member selects **Connect**.
+
+=== "ChatGPT"
+
+    1. Open [Plugins](https://chatgpt.com/plugins), then the plus button → **Add custom MCP server**.
+    2. Enter a name, `https://mcp.obitrain.com/mcp` as the **Server URL**, and **OAuth** as the authentication.
+    3. Accept the warning, select **Create as a plugin**, then install the plugin.
 
 === "Codex"
 
     ```bash
-    codex mcp add obitrain --url https://mcp.obitrain.com/mcp --bearer-token-env-var OBI_TOKEN
+    codex mcp add obitrain --url https://mcp.obitrain.com/mcp   # opens the sign-in page
     ```
 
-    or in the config file:
+### Sign in and choose the access
 
-    ```toml title="~/.codex/config.toml"
-    [mcp_servers.obitrain]
-    url = "https://mcp.obitrain.com/mcp"
-    bearer_token_env_var = "OBI_TOKEN"
-    ```
+1. Sign in with your email or username and password, or create an account. If you signed up with Google or Apple,
+   select **Approve with the app** and scan the QR code with your phone.
+2. Check the name of the client that asks for access.
+3. Choose whether it can make changes (log sessions and measurements) or only read your training data, and when
+   the access expires: 7 days, 30 days, 90 days or 1 year.
+4. Approve.
 
-    Then start Codex with the token in its environment: `OBI_TOKEN=$(obi auth token) codex`.
+To check the connection, ask your assistant which Obitrain account it uses: it calls `whoami` and answers with your
+username.
+
+To remove the access, revoke it in the app under **Account → API access tokens**. The client loses it within
+5 minutes.
+
+### API tokens (deprecated)
+
+The hosted server still accepts an API token (`obt_…`) in an `Authorization` header. This is deprecated: sign in
+instead, or use the [local server](#local-server-stdio) on a machine without a browser. To switch a client that
+sends a token, remove its server (`claude mcp remove obitrain` or `codex mcp remove obitrain`), then add it as above.
 
 ## Local server (stdio)
 
-Runs on your machine with the credentials from `obi auth login`, nothing to paste.
+Runs on your machine with the credentials from `obi auth login`. Without them, ask your assistant to log in to
+Obitrain: the `login` tool returns a link and a code to approve.
 
 === "Claude Code"
 
@@ -101,8 +121,8 @@ obi mcp --http --host 0.0.0.0 --port 8000 --allowed-host mcp.example.com
 
 It speaks MCP protocol versions `2025-11-25`, `2025-06-18` and `2025-03-26`, and accepts request bodies up to 4 MiB.
 
-Clients send `Authorization: Bearer <token>`; the server never falls back to credentials stored on the
-host. `GET /healthz` is the readiness probe.
+Clients send `Authorization: Bearer <token>` (`obi auth token` prints yours); the server never falls back to
+credentials stored on the host. `GET /healthz` is the readiness probe.
 
 ### OAuth
 
@@ -123,7 +143,3 @@ so this mode serves the Obitrain deployment.
 | `OBI_MCP_CLIENT_ID` | Its client id (default `obi-mcp`) |
 | `OBI_MCP_TOKEN_URL` | Token endpoint (default `<issuer>/oauth/token`) |
 | `OBI_MCP_ACCEPT_API_TOKENS` | `0` refuses `obt_` API tokens; by default they are still forwarded as is |
-
-!!! note
-    claude.ai and ChatGPT web connectors require an OAuth sign-in flow, which the server does not offer
-    yet. Use the clients above.

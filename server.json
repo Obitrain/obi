@@ -44,23 +44,7 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://mcp.obitrain.com/mcp",
-      "headers": [
-        {
-          "name": "Authorization",
-          "description": "Obitrain API token: run `obi auth login`, then `obi auth token`",
-          "value": "Bearer {obi_token}",
-          "isRequired": true,
-          "isSecret": true,
-          "variables": {
-            "obi_token": {
-              "description": "Obitrain API token",
-              "isRequired": true,
-              "isSecret": true
-            }
-          }
-        }
-      ]
+      "url": "https://mcp.obitrain.com/mcp"
     }
   ]
 }

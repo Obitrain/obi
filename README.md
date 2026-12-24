@@ -149,11 +149,10 @@ See the [local AI coach guide](https://obitrain.github.io/obi/coach/).
 ## MCP server
 
 `obi mcp` serves the API as MCP tools (`whoami`, `schema_search`, `schema_show`, `api_get`, `api_call`) for
-Claude, Codex and other MCP clients. Use the hosted instance with your token, or run it locally:
+Claude, Codex and other MCP clients. Use the hosted instance, which opens a sign-in page, or run it locally:
 
 ```bash
-claude mcp add --transport http obitrain https://mcp.obitrain.com/mcp \
-  --header "Authorization: Bearer $(obi auth token)"
+claude mcp add --transport http obitrain https://mcp.obitrain.com/mcp && claude mcp login obitrain
 claude mcp add obitrain -- uvx obitrain mcp          # local, uses `obi auth login`
 codex mcp add obitrain -- uvx obitrain mcp
 ```
